@@ -1,0 +1,23 @@
+-- Siel IA: tabelas isoladas. Não altera tabelas existentes da Omega.
+CREATE TABLE IF NOT EXISTS siel_conversations (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_siel_conversations_updated ON siel_conversations(updated_at);
+CREATE TABLE IF NOT EXISTS siel_messages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK(role IN ('user','assistant')),
+  content TEXT NOT NULL,
+  provider TEXT NOT NULL DEFAULT 'Cloudflare Workers AI',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY(conversation_id) REFERENCES siel_conversations(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_siel_messages_conversation ON siel_messages(conversation_id, created_at);
+CREATE TABLE IF NOT EXISTS siel_memories (
+  id TEXT PRIMARY KEY,
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
