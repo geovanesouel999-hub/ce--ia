@@ -112,6 +112,8 @@ test("chat page wires the send button and has a bounded request timeout", async 
   assert.match(html, /requestTimer=setTimeout/);
   assert.match(html, /clearTimeout\(requestTimer\)/);
   assert.doesNotMatch(html, /if\(!answer&&cfg\.stream\)/);
+  assert.doesNotMatch(html, /id="stream"/);
+  assert.match(html, /sincronizado com o Cloudflare KV por até 30 dias/);
 });
 
 test("rejects chat before model invocation when rate limited", async () => {
