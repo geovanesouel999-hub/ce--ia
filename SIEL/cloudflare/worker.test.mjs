@@ -7,7 +7,9 @@ test("health reports Siel service without claiming persistent memory", async () 
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.service, "siel");
-  assert.equal(body.memory, "client_supplied_context_only");
+  assert.equal(body.storage, "unavailable");
+  assert.equal(body.historySync, false);
+  assert.equal(body.pinConfigured, false);
 });
 
 test("rejects unknown routes", async () => {
@@ -46,5 +48,49 @@ test("calls Workers AI and returns the answer", async () => {
   } } });
   assert.equal(response.status, 200);
   assert.equal(modelUsed, "@cf/zai-org/glm-4.7-flash");
-  assert.deepEqual(await response.json(), { answer: "Olá.", model: modelUsed });
+  assert.deepEqual(await response.json(), { answer: "Olá." });
+});
+
+test("passes selected mode, language and custom instructions to the model", async () => {
+  let received;
+  const response = await worker.fetch(new Request("https://siel.example/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "Explain a loop" }],
+      settings: { mode: "programacao", language: "en", systemPrompt: "Use short examples", temperature: 0, maxTokens: 512 }
+    })
+  }), { AI: { run: async (_model, input) => {
+    received = input;
+    return { response: "A loop repeats instructions." };
+  } } });
+  assert.equal(response.status, 200);
+  assert.match(received.messages[0].content, /programação/i);
+  assert.match(received.messages[0].content, /inglês/i);
+  assert.match(received.messages[0].content, /Use short examples/);
+  assert.equal(received.temperature, 0);
+  assert.equal(received.max_completion_tokens, 512);
+});
+
+test("returns a clear gateway error when the model returns no text", async () => {
+  const response = await worker.fetch(new Request("https://siel.example/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Oi" }] })
+  }), { AI: { run: async () => ({}) } });
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).error, "empty_response");
+});
+
+test("does not leak provider errors and reports temporary model failures", async () => {
+  const response = await worker.fetch(new Request("https://siel.example/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Oi" }] })
+  }), { AI: { run: async () => { throw new Error("provider internal secret detail"); } } });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.error, "ai_error");
+  assert.equal(body.message, "Falha temporária ao acessar o modelo.");
+  assert.doesNotMatch(JSON.stringify(body), /secret detail/);
 });
