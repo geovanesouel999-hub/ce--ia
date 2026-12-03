@@ -69,7 +69,7 @@ test("passes selected mode, language and custom instructions to the model", asyn
   assert.match(received.messages[0].content, /inglês/i);
   assert.match(received.messages[0].content, /Use short examples/);
   assert.equal(received.temperature, 0);
-  assert.equal(received.max_completion_tokens, 512);
+  assert.equal(received.max_tokens, 512);
 });
 
 test("returns a clear gateway error when the model returns no text", async () => {
