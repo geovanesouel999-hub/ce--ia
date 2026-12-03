@@ -28,3 +28,19 @@ Depois de configurar autenticação:
 ```bash
 npx wrangler deploy
 ```
+
+## Chat e integração com aplicativo
+
+- Saúde pública: `GET /health` (também aceita `GET /api/health`).
+- Chat: `POST /api/chat`.
+- O chat aceita `{ "message": "..." }` ou `{ "messages": [{ "role": "user", "content": "..." }] }`.
+- Envie `conversation_id` nas mensagens seguintes para continuar a mesma conversa. A resposta contém `reply`, `answer` e `conversation_id`.
+- O acesso à API continua protegido por sessão; faça login em `POST /api/login` e envie o cookie de sessão nas chamadas seguintes.
+- Para clientes em outra origem, configure o Worker Secret/Variable `SIEL_ALLOWED_ORIGIN` com a origem exata do aplicativo (por exemplo, `https://app.exemplo.com`). Para mais de uma origem, separe-as por vírgulas. Não use curingas. O navegador deve enviar credenciais/cookies.
+- A sessão usa cookie `HttpOnly; Secure; SameSite=None` para permitir a integração cross-origin apenas com a origem explicitamente permitida.
+
+O histórico e as memórias já têm rotas D1 no Worker (`/api/conversations` e `/api/memories`); a persistência depende de o binding D1 e as tabelas de `schema.sql` estarem aplicados no ambiente publicado. O endpoint de saúde não consome chamadas do modelo.
+
+## Testes locais
+
+Na pasta `SIEL`, execute `npm test` com Node.js 20 ou superior.
