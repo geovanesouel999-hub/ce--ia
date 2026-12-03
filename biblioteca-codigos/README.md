@@ -19,6 +19,10 @@ Catálogo e ferramenta de coleta de projetos reais de código-fonte em várias l
 
 Cada pasta possui documentação de origem e os avisos/licenças aplicáveis. As importações são parciais, não cópias integrais dos repositórios de origem.
 
+## Inventário verificado
+
+Última verificação da árvore `main`: 261 arquivos-fonte nas pastas de projetos, distribuídos assim: Vue.js (`vue-core` e `vue-core-shared`), 76; NGINX, 40; Apache Airflow, 38; Svelte, 39; Ruby, 40; Superpowers, 6; Cursor Plugins, 22. São importações parciais e não equivalem a cópias completas dos repositórios originais.
+
 ## Limites
 
 Esta pasta não contém milhões de projetos. O GitHub inteiro não pode ser copiado para um único repositório: o volume é muito grande, há limites de API/armazenamento e cada projeto tem seus próprios termos. O catálogo é uma lista inicial, não uma autorização para redistribuir qualquer código.
