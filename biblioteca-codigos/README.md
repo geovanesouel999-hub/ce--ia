@@ -1,10 +1,9 @@
 # Biblioteca de códigos
 
-Coleção inicial organizada para estudo e pesquisa de programação em várias linguagens.
+Catálogo e ferramenta de coleta de projetos reais de código-fonte em várias linguagens. Não inclui exemplos didáticos.
 
 ## Conteúdo
 
-- `exemplos/ola-mundo.md`: exemplos originais e curtos em várias linguagens.
 - `fontes/catalogo.json`: repositórios públicos de referência, com linguagem, licença declarada pelo GitHub e URL.
 - `scripts/coletar.py`: ferramenta local para baixar somente fontes explicitamente catalogadas, após verificar licença e tamanho.
 
