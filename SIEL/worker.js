@@ -1,0 +1,136 @@
+const MODEL = "@cf/zai-org/glm-4.7-flash";
+const now = () => new Date().toISOString();
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+});
+const id = () => crypto.randomUUID();
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(request) });
+    try {
+      if (url.pathname === "/api/health" && request.method === "GET") {
+        return json({ ok: true, provider: "Cloudflare Workers AI", model: MODEL, database: "D1" });
+      }
+      if (url.pathname === "/api/conversations" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id, title, created_at, updated_at FROM siel_conversations ORDER BY updated_at DESC LIMIT 100"
+        ).all();
+        return json(results);
+      }
+      if (url.pathname === "/api/conversations" && request.method === "POST") {
+        const conversationId = id();
+        const timestamp = now();
+        await env.DB.prepare(
+          "INSERT INTO siel_conversations (id,title,created_at,updated_at) VALUES (?,?,?,?)"
+        ).bind(conversationId, "Nova conversa", timestamp, timestamp).run();
+        return json({ id: conversationId, title: "Nova conversa", created_at: timestamp, updated_at: timestamp }, 201);
+      }
+      if (url.pathname.startsWith("/api/conversations/") && request.method === "GET") {
+        const conversationId = url.pathname.split("/").pop();
+        const conversation = await env.DB.prepare(
+          "SELECT id,title,created_at,updated_at FROM siel_conversations WHERE id=?"
+        ).bind(conversationId).first();
+        if (!conversation) return json({ error: "Conversa não encontrada." }, 404);
+        const { results } = await env.DB.prepare(
+          "SELECT role,content,provider,created_at FROM siel_messages WHERE conversation_id=? ORDER BY created_at ASC"
+        ).bind(conversationId).all();
+        return json({ ...conversation, messages: results });
+      }
+      if (url.pathname.startsWith("/api/conversations/") && request.method === "DELETE") {
+        const conversationId = url.pathname.split("/").pop();
+        await env.DB.prepare("DELETE FROM siel_messages WHERE conversation_id=?").bind(conversationId).run();
+        await env.DB.prepare("DELETE FROM siel_conversations WHERE id=?").bind(conversationId).run();
+        return json({ deleted: true });
+      }
+      if (url.pathname === "/api/memories" && request.method === "GET") {
+        const { results } = await env.DB.prepare(
+          "SELECT id,content,created_at FROM siel_memories ORDER BY created_at DESC LIMIT 100"
+        ).all();
+        return json(results);
+      }
+      if (url.pathname === "/api/memories" && request.method === "POST") {
+        const body = await request.json();
+        const content = String(body.content || "").trim().slice(0, 2000);
+        if (!content) return json({ error: "Memória vazia." }, 400);
+        const memory = { id: id(), content, created_at: now() };
+        await env.DB.prepare("INSERT INTO siel_memories (id,content,created_at) VALUES (?,?,?)")
+          .bind(memory.id, memory.content, memory.created_at).run();
+        return json(memory, 201);
+      }
+      if (url.pathname.startsWith("/api/memories/") && request.method === "DELETE") {
+        await env.DB.prepare("DELETE FROM siel_memories WHERE id=?").bind(url.pathname.split("/").pop()).run();
+        return json({ deleted: true });
+      }
+      if (url.pathname === "/api/chat" && request.method === "POST") {
+        const body = await request.json();
+        const conversationId = String(body.conversation_id || "");
+        const prompt = String(body.message || "").trim().slice(0, 12000);
+        if (!conversationId || !prompt) return json({ error: "Conversa e mensagem são obrigatórias." }, 400);
+        const conversation = await env.DB.prepare("SELECT id,title FROM siel_conversations WHERE id=?")
+          .bind(conversationId).first();
+        if (!conversation) return json({ error: "Conversa não encontrada." }, 404);
+        const { results: history } = await env.DB.prepare(
+          "SELECT role,content FROM siel_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 20"
+        ).bind(conversationId).all();
+        const { results: memories } = await env.DB.prepare(
+          "SELECT content FROM siel_memories ORDER BY created_at DESC LIMIT 25"
+        ).all();
+        const system = "Você é Siel, uma assistente de IA. Responda em português do Brasil, com precisão. Não afirme que executou ações que não realizou.";
+        const memoryText = memories.length ? "\n\nMemórias salvas pelo usuário:\n" + memories.map(m => "- " + m.content).join("\n") : "";
+        const messages = [{ role: "system", content: system + memoryText }]
+          .concat(history.reverse().map(m => ({ role: m.role, content: m.content })))
+          .concat([{ role: "user", content: prompt }]);
+        const result = await env.AI.run(MODEL, { messages, max_tokens: 1400 });
+        const answer = typeof result.response === "string" ? result.response :
+          (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) || "";
+        if (!answer) return json({ error: "O modelo não retornou texto." }, 502);
+        const timestamp = now();
+        const batch = [
+          env.DB.prepare("INSERT INTO siel_messages (id,conversation_id,role,content,provider,created_at) VALUES (?,?,?,?,?,?)")
+            .bind(id(), conversationId, "user", prompt, "user", timestamp),
+          env.DB.prepare("INSERT INTO siel_messages (id,conversation_id,role,content,provider,created_at) VALUES (?,?,?,?,?,?)")
+            .bind(id(), conversationId, "assistant", answer, "Cloudflare Workers AI", timestamp),
+          env.DB.prepare("UPDATE siel_conversations SET updated_at=?, title=CASE WHEN title='Nova conversa' THEN ? ELSE title END WHERE id=?")
+            .bind(timestamp, prompt.slice(0, 60), conversationId)
+        ];
+        await env.DB.batch(batch);
+        return json({ answer, provider: "Cloudflare Workers AI", model: MODEL });
+      }
+      if (url.pathname === "/") return new Response(await page(), {
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      });
+      return json({ error: "Rota não encontrada." }, 404);
+    } catch (error) {
+      return json({ error: "Erro interno da Siel.", detail: String(error.message || error) }, 500);
+    }
+  }
+};
+
+function corsHeaders(request) {
+  return { "access-control-allow-origin": new URL(request.url).origin, "access-control-allow-methods": "GET,POST,DELETE,OPTIONS", "access-control-allow-headers": "Content-Type" };
+}
+
+async function page() {
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b0d12"><title>Siel IA</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--panel:#11151d;--line:#252d3a;--text:#edf1f7;--muted:#8994a5;--accent:#a78bfa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui}.app{height:100dvh;display:flex}.side{width:260px;background:#0e1118;border-right:1px solid var(--line);padding:18px;display:flex;flex-direction:column}.brand{font-size:18px;font-weight:700;padding:5px 4px 22px}.brand i{font-style:normal;background:#8b5cf6;padding:7px 11px;border-radius:10px;margin-right:9px}.btn,.item{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:11px;border-radius:9px;text-align:left;cursor:pointer}.label{font-size:10px;letter-spacing:1.4px;color:var(--muted);padding:24px 5px 9px}.list{overflow:auto;flex:1}.item{display:block;width:100%;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.main{flex:1;min-width:0;display:flex;flex-direction:column}header{height:62px;border-bottom:1px solid var(--line);padding:17px 24px;font-weight:600}.msgs{flex:1;overflow:auto;padding:28px 18px}.welcome{max-width:650px;margin:12vh auto;text-align:center}.welcome h1{font-size:30px}.welcome p,.muted{color:var(--muted)}.msg{max-width:760px;margin:0 auto 22px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.role{font-size:11px;color:var(--muted);margin-bottom:5px}.composer{max-width:760px;margin:0 auto 18px;display:flex;gap:9px;padding:10px;background:#151a24;border:1px solid #30394a;border-radius:13px}.composer textarea{flex:1;background:none;border:0;outline:0;color:white;font:inherit;resize:none}.composer button,.primary{background:#8b5cf6;border:0;color:white;border-radius:9px;padding:10px 15px}.foot{text-align:center;color:#687386;font-size:10px;margin:-10px 0 14px}.hidden{display:none}.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:15px}.card{width:min(500px,100%);background:var(--panel);padding:18px;border:1px solid var(--line);border-radius:14px}.card textarea{width:100%;min-height:80px;background:#080b10;color:white;border:1px solid var(--line);padding:10px}.mem{padding:10px 0;border-bottom:1px solid var(--line)}@media(max-width:680px){.side{position:fixed;z-index:4;inset:0 auto 0 0;transform:translateX(-100%);transition:.2s}.side.open{transform:none}header{padding-left:14px}.msgs{padding:18px 13px}.menu{display:inline-block;margin-right:12px}}
+</style></head><body><div class="app"><aside class="side" id="side"><div class="brand"><i>S</i>Siel IA</div><button class="btn" id="new">＋ Nova conversa</button><div class="label">HISTÓRICO</div><div class="list" id="list"></div><button class="btn" id="memories">◈ Memórias</button></aside><main class="main"><header><span class="menu" id="menu">☰ </span><span id="title">Nova conversa</span><span style="float:right;color:#8994a5;font-size:11px" id="state">Cloudflare Workers AI</span></header><section class="msgs" id="msgs"><div class="welcome"><h1>Como posso ajudar?</h1><p>Converse, desenvolva ideias e analise códigos.</p></div></section><form class="composer" id="form"><textarea id="input" rows="1" placeholder="Escreva para Siel…" required></textarea><button id="send">↑</button></form><div class="foot">Modelo: GLM 4.7 Flash · Dados salvos no D1</div></main></div><div class="modal hidden" id="modal"><div class="card"><button style="float:right" id="close">Fechar</button><h3>Memórias</h3><form id="memform"><textarea id="memtext" placeholder="O que Siel deve lembrar?"></textarea><button class="primary">Salvar</button></form><div id="memlist"></div></div></div>
+<script>
+const $=s=>document.querySelector(s);let convs=[],active=null,busy=false;
+const api=async(p,o={})=>{let r=await fetch(p,{headers:{"content-type":"application/json"},...o});let d=await r.json();if(!r.ok)throw Error(d.error||"Falha");return d};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(items){$("#msgs").innerHTML=items.length?items.map(m=>'<div class="msg"><div class="role">'+(m.role==="user"?"Você":"Siel · "+esc(m.provider||"Cloudflare Workers AI"))+'</div>'+esc(m.content)+'</div>').join(""):'<div class="welcome"><h1>Como posso ajudar?</h1><p>Converse, desenvolva ideias e analise códigos.</p></div>';$("#msgs").scrollTop=$("#msgs").scrollHeight}
+async function reload(){convs=await api("/api/conversations");$("#list").innerHTML=convs.map(c=>'<button class="item" data-id="'+c.id+'">'+esc(c.title)+'</button>').join("");$("#list").querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>open(b.dataset.id))}
+async function open(id){active=id;let c=await api("/api/conversations/"+id);$("#title").textContent=c.title;render(c.messages);$("#side").classList.remove("open")}
+async function create(){let c=await api("/api/conversations",{method:"POST",body:"{}"});active=c.id;await reload();$("#title").textContent=c.title;render([]);$("#input").focus()}
+$("#new").onclick=create;$("#menu").onclick=()=>$("#side").classList.toggle("open");
+$("#form").onsubmit=async e=>{e.preventDefault();if(busy)return;let message=$("#input").value.trim();if(!message)return;if(!active)await create();busy=true;$("#send").disabled=true;$("#input").value="";render([{role:"user",content:message}]);$("#state").textContent="Processando…";try{await api("/api/chat",{method:"POST",body:JSON.stringify({conversation_id:active,message})});await reload();await open(active)}catch(err){render([{role:"user",content:message},{role:"assistant",content:err.message,provider:"Erro"}])}finally{busy=false;$("#send").disabled=false;$("#state").textContent="Cloudflare Workers AI"}};
+$("#memories").onclick=async()=>{await loadMem();$("#modal").classList.remove("hidden")};$("#close").onclick=()=>$("#modal").classList.add("hidden");
+async function loadMem(){let m=await api("/api/memories");$("#memlist").innerHTML=m.map(x=>'<div class="mem">'+esc(x.content)+' <button data-del="'+x.id+'">Excluir</button></div>').join("")||'<p class="muted">Sem memórias salvas.</p>';$("#memlist").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await api("/api/memories/"+b.dataset.del,{method:"DELETE"});loadMem()})}
+$("#memform").onsubmit=async e=>{e.preventDefault();let content=$("#memtext").value.trim();if(!content)return;await api("/api/memories",{method:"POST",body:JSON.stringify({content})});$("#memtext").value="";loadMem()};
+(async()=>{await reload();if(convs.length)open(convs[0].id)})();
+</script></body></html>`;
+}
