@@ -94,3 +94,46 @@ test("does not leak provider errors and reports temporary model failures", async
   assert.equal(body.message, "Falha temporária ao acessar o modelo.");
   assert.doesNotMatch(JSON.stringify(body), /secret detail/);
 });
+
+test("health reports cloud history when KV is actually bound", async () => {
+  const response = await worker.fetch(new Request("https://siel.example/health"), {
+    SIEL_KV: { get: async () => null }
+  });
+  const body = await response.json();
+  assert.equal(body.storage, "cloudflare_kv");
+  assert.equal(body.historySync, true);
+});
+
+test("chat page wires the send button and has a bounded request timeout", async () => {
+  const response = await worker.fetch(new Request("https://siel.example/"), {});
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /\$\("send"\)\.type="button"/);
+  assert.match(html, /requestTimer=setTimeout/);
+  assert.match(html, /clearTimeout\(requestTimer\)/);
+  assert.doesNotMatch(html, /if\(!answer&&cfg\.stream\)/);
+});
+
+test("rejects chat before model invocation when rate limited", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://siel.example/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Oi" }] })
+  }), {
+    RATE_LIMITER: { limit: async () => ({ success: false }) },
+    AI: { run: async () => { called = true; return { response: "unexpected" }; } }
+  });
+  assert.equal(response.status, 429);
+  assert.equal(called, false);
+});
+
+test("extracts text from the common choices response shape", async () => {
+  const response = await worker.fetch(new Request("https://siel.example/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "Oi" }] })
+  }), { AI: { run: async () => ({ choices: [{ message: { content: "Resposta via choices." } }] }) } });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { answer: "Resposta via choices." });
+});
