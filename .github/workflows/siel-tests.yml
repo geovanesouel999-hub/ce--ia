@@ -1,0 +1,25 @@
+name: Siel Worker Tests
+
+on:
+  push:
+    paths:
+      - "SIEL/cloudflare/**"
+      - ".github/workflows/siel-tests.yml"
+  pull_request:
+    paths:
+      - "SIEL/cloudflare/**"
+      - ".github/workflows/siel-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Siel Worker tests
+        run: npm test --prefix SIEL/cloudflare
