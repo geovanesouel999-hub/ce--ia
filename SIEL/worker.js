@@ -1,8 +1,10 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const now = () => new Date().toISOString();
-const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-});
+const json = (data, status = 200, request = null, env = null) => {
+  const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+  if (request && env) Object.assign(headers, corsHeaders(request, env) || {});
+  return new Response(JSON.stringify(data), { status, headers });
+};
 const id = () => crypto.randomUUID();
 
 async function hmac(value, secret) {
@@ -19,12 +21,12 @@ function safeBytesEqual(a, b) {
 async function sessionCookie(secret) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
   const signature = hex(await hmac(String(expires), secret));
-  return `siel_session=${expires}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
+  return `siel_session=${expires}.${signature}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=604800`;
 }
 async function hasSession(request, secret) {
   if (!secret) return false;
   const raw = request.headers.get("Cookie") || "";
-  const match = raw.match(/(?:^|;\\s*)siel_session=(\\d+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match = raw.match(/(?:^|;\s*)siel_session=(\d+)\.([a-f0-9]{64})(?:;|$)/);
   if (!match) return false;
   const expires = Number(match[1]);
   if (!Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000)) return false;
@@ -38,47 +40,70 @@ async function ipKey(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS") return new Response(null, { status: 403 });
+    const cors = corsHeaders(request, env);
+    const reply = (data, status = 200) => json(data, status, request, env);
+    if (request.method === "OPTIONS") {
+      if (!cors) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: cors });
+    }
+    if (request.headers.has("Origin") && !cors) return reply({ error: "Origem não autorizada. Configure SIEL_ALLOWED_ORIGIN." }, 403);
     try {
       if (url.pathname === "/api/login" && request.method === "POST") {
-        if (!env.SIEL_PASSWORD || env.SIEL_PASSWORD.length < 16 || !env.SIEL_SESSION_SECRET || env.SIEL_SESSION_SECRET.length < 32) return json({ error: "Configure SIEL_PASSWORD (mínimo 16 caracteres) e SIEL_SESSION_SECRET (mínimo 32 caracteres) nos Secrets do Worker." }, 503);
+        if (!env.SIEL_PASSWORD || env.SIEL_PASSWORD.length < 16 || !env.SIEL_SESSION_SECRET || env.SIEL_SESSION_SECRET.length < 32) return reply({ error: "Configure SIEL_PASSWORD (mínimo 16 caracteres) e SIEL_SESSION_SECRET (mínimo 32 caracteres) nos Secrets do Worker." }, 503);
         const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return json({ error: "Origem não permitida." }, 403);
+        if (origin && !cors) return reply({ error: "Origem não permitida." }, 403);
         const key = await ipKey(request);
         const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
         await env.DB.prepare("INSERT INTO siel_auth_attempts (ip_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start < ? THEN 1 ELSE attempts+1 END, window_start=CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END")
           .bind(key, now(), windowStart, windowStart).run();
         const attempts = await env.DB.prepare("SELECT attempts FROM siel_auth_attempts WHERE ip_hash=?").bind(key).first();
-        if (attempts && attempts.attempts > 5) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
+        if (attempts && attempts.attempts > 5) return reply({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
         const body = await request.json();
         const supplied = String(body.password || "");
         const expectedDigest = await hmac(env.SIEL_PASSWORD, env.SIEL_SESSION_SECRET);
         const suppliedDigest = await hmac(supplied, env.SIEL_SESSION_SECRET);
-        if (!safeBytesEqual(suppliedDigest, expectedDigest)) return json({ error: "Senha incorreta." }, 401);
+        if (!safeBytesEqual(suppliedDigest, expectedDigest)) return reply({ error: "Senha incorreta." }, 401);
         await env.DB.prepare("DELETE FROM siel_auth_attempts WHERE ip_hash=?").bind(key).run();
-        return new Response(JSON.stringify({ authenticated: true }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": await sessionCookie(env.SIEL_SESSION_SECRET) } });
+        return new Response(JSON.stringify({ authenticated: true }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": await sessionCookie(env.SIEL_SESSION_SECRET), ...(cors || {}) } });
       }
       if (url.pathname === "/api/session" && request.method === "GET") {
-        return json({ authenticated: await hasSession(request, env.SIEL_SESSION_SECRET) });
+        return reply({ authenticated: await hasSession(request, env.SIEL_SESSION_SECRET) });
       }
       if (url.pathname === "/api/logout" && request.method === "POST") {
-        return new Response(JSON.stringify({ authenticated: false }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": "siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" } });
+        return new Response(JSON.stringify({ authenticated: false }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": "siel_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0", ...(cors || {}) } });
       }
       if (url.pathname.startsWith("/api/") && !(await hasSession(request, env.SIEL_SESSION_SECRET))) {
-        return json({ error: "Acesso não autorizado. Entre na sua conta." }, 401);
+        return reply({ error: "Acesso não autorizado. Entre na sua conta." }, 401);
       }
       if (url.pathname.startsWith("/api/") && ["POST","DELETE","PUT","PATCH"].includes(request.method)) {
         const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return json({ error: "Origem não permitida." }, 403);
+        if (origin && !cors) return reply({ error: "Origem não permitida." }, 403);
       }
-      if (url.pathname === "/api/health" && request.method === "GET") {
-        return json({ ok: true, provider: "Cloudflare Workers AI", model: MODEL, database: "D1" });
+      if ((url.pathname === "/health" || url.pathname === "/api/health") && request.method === "GET") {
+        let storage = "unavailable";
+        try {
+          await env.DB.prepare("SELECT 1 AS ok").first();
+          storage = "D1";
+        } catch {
+          storage = "unavailable";
+        }
+        const aiReady = Boolean(env.AI && typeof env.AI.run === "function");
+        const healthy = storage === "D1" && aiReady;
+        return reply({
+          ok: healthy,
+          provider: "Cloudflare Workers AI",
+          model: MODEL,
+          storage,
+          historySync: storage === "D1",
+          memory: storage === "D1" ? "available" : "unavailable",
+          aiBinding: aiReady
+        }, healthy ? 200 : 503);
       }
       if (url.pathname === "/api/conversations" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id, title, created_at, updated_at FROM siel_conversations ORDER BY updated_at DESC LIMIT 100"
         ).all();
-        return json(results);
+        return reply(results);
       }
       if (url.pathname === "/api/conversations" && request.method === "POST") {
         const conversationId = id();
@@ -86,52 +111,62 @@ export default {
         await env.DB.prepare(
           "INSERT INTO siel_conversations (id,title,created_at,updated_at) VALUES (?,?,?,?)"
         ).bind(conversationId, "Nova conversa", timestamp, timestamp).run();
-        return json({ id: conversationId, title: "Nova conversa", created_at: timestamp, updated_at: timestamp }, 201);
+        return reply({ id: conversationId, title: "Nova conversa", created_at: timestamp, updated_at: timestamp }, 201);
       }
       if (url.pathname.startsWith("/api/conversations/") && request.method === "GET") {
         const conversationId = url.pathname.split("/").pop();
         const conversation = await env.DB.prepare(
           "SELECT id,title,created_at,updated_at FROM siel_conversations WHERE id=?"
         ).bind(conversationId).first();
-        if (!conversation) return json({ error: "Conversa não encontrada." }, 404);
+        if (!conversation) return reply({ error: "Conversa não encontrada." }, 404);
         const { results } = await env.DB.prepare(
           "SELECT role,content,provider,created_at FROM siel_messages WHERE conversation_id=? ORDER BY created_at ASC"
         ).bind(conversationId).all();
-        return json({ ...conversation, messages: results });
+        return reply({ ...conversation, messages: results });
       }
       if (url.pathname.startsWith("/api/conversations/") && request.method === "DELETE") {
         const conversationId = url.pathname.split("/").pop();
         await env.DB.prepare("DELETE FROM siel_messages WHERE conversation_id=?").bind(conversationId).run();
         await env.DB.prepare("DELETE FROM siel_conversations WHERE id=?").bind(conversationId).run();
-        return json({ deleted: true });
+        return reply({ deleted: true });
       }
       if (url.pathname === "/api/memories" && request.method === "GET") {
         const { results } = await env.DB.prepare(
           "SELECT id,content,created_at FROM siel_memories ORDER BY created_at DESC LIMIT 100"
         ).all();
-        return json(results);
+        return reply(results);
       }
       if (url.pathname === "/api/memories" && request.method === "POST") {
         const body = await request.json();
         const content = String(body.content || "").trim().slice(0, 2000);
-        if (!content) return json({ error: "Memória vazia." }, 400);
+        if (!content) return reply({ error: "Memória vazia." }, 400);
         const memory = { id: id(), content, created_at: now() };
         await env.DB.prepare("INSERT INTO siel_memories (id,content,created_at) VALUES (?,?,?)")
           .bind(memory.id, memory.content, memory.created_at).run();
-        return json(memory, 201);
+        return reply(memory, 201);
       }
       if (url.pathname.startsWith("/api/memories/") && request.method === "DELETE") {
         await env.DB.prepare("DELETE FROM siel_memories WHERE id=?").bind(url.pathname.split("/").pop()).run();
-        return json({ deleted: true });
+        return reply({ deleted: true });
       }
       if (url.pathname === "/api/chat" && request.method === "POST") {
         const body = await request.json();
-        const conversationId = String(body.conversation_id || "");
-        const prompt = String(body.message || "").trim().slice(0, 12000);
-        if (!conversationId || !prompt) return json({ error: "Conversa e mensagem são obrigatórias." }, 400);
-        const conversation = await env.DB.prepare("SELECT id,title FROM siel_conversations WHERE id=?")
-          .bind(conversationId).first();
-        if (!conversation) return json({ error: "Conversa não encontrada." }, 404);
+        const incoming = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
+        const lastUser = [...incoming].reverse().find(item => item && item.role === "user");
+        const prompt = String(body.message || (lastUser && lastUser.content) || "").trim().slice(0, 12000);
+        if (!prompt) return reply({ error: "A mensagem é obrigatória." }, 400);
+        let conversationId = String(body.conversation_id || "");
+        let conversation = conversationId
+          ? await env.DB.prepare("SELECT id,title FROM siel_conversations WHERE id=?").bind(conversationId).first()
+          : null;
+        if (conversationId && !conversation) return reply({ error: "Conversa não encontrada." }, 404);
+        if (!conversation) {
+          conversationId = id();
+          const createdAt = now();
+          await env.DB.prepare("INSERT INTO siel_conversations (id,title,created_at,updated_at) VALUES (?,?,?,?)")
+            .bind(conversationId, prompt.slice(0, 60) || "Nova conversa", createdAt, createdAt).run();
+          conversation = { id: conversationId, title: prompt.slice(0, 60) || "Nova conversa" };
+        }
         const { results: history } = await env.DB.prepare(
           "SELECT role,content FROM siel_messages WHERE conversation_id=? ORDER BY created_at DESC LIMIT 20"
         ).bind(conversationId).all();
@@ -146,7 +181,7 @@ export default {
         const result = await env.AI.run(MODEL, { messages, max_tokens: 1400 });
         const answer = typeof result.response === "string" ? result.response :
           (result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content) || "";
-        if (!answer) return json({ error: "O modelo não retornou texto." }, 502);
+        if (!answer) return reply({ error: "O modelo não retornou texto." }, 502);
         const timestamp = now();
         const batch = [
           env.DB.prepare("INSERT INTO siel_messages (id,conversation_id,role,content,provider,created_at) VALUES (?,?,?,?,?,?)")
@@ -157,20 +192,32 @@ export default {
             .bind(timestamp, prompt.slice(0, 60), conversationId)
         ];
         await env.DB.batch(batch);
-        return json({ answer, provider: "Cloudflare Workers AI", model: MODEL });
+        return reply({ answer, reply: answer, conversation_id: conversationId, provider: "Cloudflare Workers AI", model: MODEL });
       }
       if (url.pathname === "/") return new Response(await page(), {
         headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
       });
-      return json({ error: "Rota não encontrada." }, 404);
+      return reply({ error: "Rota não encontrada." }, 404);
     } catch (error) {
-      return json({ error: "Erro interno da Siel.", detail: String(error.message || error) }, 500);
+      return reply({ error: "Erro interno da Siel.", detail: String(error.message || error) }, 500);
     }
   }
 };
 
-function corsHeaders(request) {
-  return { "access-control-allow-origin": new URL(request.url).origin, "access-control-allow-methods": "GET,POST,DELETE,OPTIONS", "access-control-allow-headers": "Content-Type" };
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return {};
+  const ownOrigin = new URL(request.url).origin;
+  const allowed = String(env.SIEL_ALLOWED_ORIGIN || "").split(",").map(value => value.trim()).filter(Boolean);
+  if (origin !== ownOrigin && !allowed.includes(origin)) return null;
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+    "access-control-allow-headers": "Content-Type, Authorization",
+    "access-control-allow-credentials": "true",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
 }
 
 async function page() {
@@ -191,7 +238,7 @@ async function reload(){convs=await api("/api/conversations");$("#list").innerHT
 async function open(id){active=id;let c=await api("/api/conversations/"+id);$("#title").textContent=c.title;render(c.messages);$("#side").classList.remove("open")}
 async function create(){let c=await api("/api/conversations",{method:"POST",body:"{}"});active=c.id;await reload();$("#title").textContent=c.title;render([]);$("#input").focus()}
 $("#new").onclick=create;$("#menu").onclick=()=>$("#side").classList.toggle("open");$("#logout").onclick=async()=>{await fetch("/api/logout",{method:"POST"});active=null;convs=[];$("#application").style.display="none";$("#login").style.display="grid"};
-$("#form").onsubmit=async e=>{e.preventDefault();if(busy)return;let message=$("#input").value.trim();if(!message)return;if(!active)await create();busy=true;$("#send").disabled=true;$("#input").value="";render([{role:"user",content:message}]);$("#state").textContent="Processando…";try{await api("/api/chat",{method:"POST",body:JSON.stringify({conversation_id:active,message})});await reload();await open(active)}catch(err){render([{role:"user",content:message},{role:"assistant",content:err.message,provider:"Erro"}])}finally{busy=false;$("#send").disabled=false;$("#state").textContent="Cloudflare Workers AI"}};
+$("#form").onsubmit=async e=>{e.preventDefault();if(busy)return;let message=$("#input").value.trim();if(!message)return;const send=$("#send");const input=$("#input");const prior=active?await api("/api/conversations/"+active).catch(()=>null):null;busy=true;send.disabled=true;input.value="";$("#state").textContent="Processando…";const pending=[...(prior?.messages||[]),{role:"user",content:message}];render(pending);try{const result=await api("/api/chat",{method:"POST",body:JSON.stringify({conversation_id:active,message})});active=result.conversation_id||active;await reload();await open(active)}catch(err){render([...pending,{role:"assistant",content:"Não foi possível concluir. "+err.message,provider:"Erro"}])}finally{busy=false;send.disabled=false;$("#state").textContent="Cloudflare Workers AI";input.focus()}};
 $("#memories").onclick=async()=>{await loadMem();$("#modal").classList.remove("hidden")};$("#close").onclick=()=>$("#modal").classList.add("hidden");
 async function loadMem(){let m=await api("/api/memories");$("#memlist").innerHTML=m.map(x=>'<div class="mem">'+esc(x.content)+' <button data-del="'+x.id+'">Excluir</button></div>').join("")||'<p class="muted">Sem memórias salvas.</p>';$("#memlist").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await api("/api/memories/"+b.dataset.del,{method:"DELETE"});loadMem()})}
 $("#memform").onsubmit=async e=>{e.preventDefault();let content=$("#memtext").value.trim();if(!content)return;await api("/api/memories",{method:"POST",body:JSON.stringify({content})});$("#memtext").value="";loadMem()};

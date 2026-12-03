@@ -1,0 +1,26 @@
+name: Siel Worker tests
+
+on:
+  pull_request:
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-tests.yml"
+  push:
+    branches:
+      - "feat/siel-chat-rebuild"
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SIEL
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
