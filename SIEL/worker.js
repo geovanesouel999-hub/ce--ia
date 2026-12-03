@@ -21,7 +21,7 @@ function safeBytesEqual(a, b) {
 async function sessionCookie(secret) {
   const expires = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
   const signature = hex(await hmac(String(expires), secret));
-  return `siel_session=${expires}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;
+  return `siel_session=${expires}.${signature}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=604800`;
 }
 async function hasSession(request, secret) {
   if (!secret) return false;
@@ -51,7 +51,7 @@ export default {
       if (url.pathname === "/api/login" && request.method === "POST") {
         if (!env.SIEL_PASSWORD || env.SIEL_PASSWORD.length < 16 || !env.SIEL_SESSION_SECRET || env.SIEL_SESSION_SECRET.length < 32) return reply({ error: "Configure SIEL_PASSWORD (mínimo 16 caracteres) e SIEL_SESSION_SECRET (mínimo 32 caracteres) nos Secrets do Worker." }, 503);
         const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return reply({ error: "Origem não permitida." }, 403);
+        if (origin && !cors) return reply({ error: "Origem não permitida." }, 403);
         const key = await ipKey(request);
         const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
         await env.DB.prepare("INSERT INTO siel_auth_attempts (ip_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start < ? THEN 1 ELSE attempts+1 END, window_start=CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END")
@@ -70,14 +70,14 @@ export default {
         return reply({ authenticated: await hasSession(request, env.SIEL_SESSION_SECRET) });
       }
       if (url.pathname === "/api/logout" && request.method === "POST") {
-        return new Response(JSON.stringify({ authenticated: false }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": "siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", ...(cors || {}) } });
+        return new Response(JSON.stringify({ authenticated: false }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": "siel_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0", ...(cors || {}) } });
       }
       if (url.pathname.startsWith("/api/") && !(await hasSession(request, env.SIEL_SESSION_SECRET))) {
         return reply({ error: "Acesso não autorizado. Entre na sua conta." }, 401);
       }
       if (url.pathname.startsWith("/api/") && ["POST","DELETE","PUT","PATCH"].includes(request.method)) {
         const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return reply({ error: "Origem não permitida." }, 403);
+        if (origin && !cors) return reply({ error: "Origem não permitida." }, 403);
       }
       if ((url.pathname === "/health" || url.pathname === "/api/health") && request.method === "GET") {
         return reply({ ok: true, provider: "Cloudflare Workers AI", model: MODEL, database: "D1" });
