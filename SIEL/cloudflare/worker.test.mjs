@@ -65,7 +65,7 @@ test("passes selected mode, language and custom instructions to the model", asyn
     return { response: "A loop repeats instructions." };
   } } });
   assert.equal(response.status, 200);
-  assert.match(received.messages[0].content, /programação/i);
+  assert.match(received.messages[0].content, /engenheira de software/i);
   assert.match(received.messages[0].content, /inglês/i);
   assert.match(received.messages[0].content, /Use short examples/);
   assert.equal(received.temperature, 0);
