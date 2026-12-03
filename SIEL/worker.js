@@ -46,8 +46,8 @@ export default {
         if (origin && origin !== url.origin) return json({ error: "Origem não permitida." }, 403);
         const key = await ipKey(request);
         const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-        await env.DB.prepare("INSERT INTO siel_auth_attempts (ip_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start < excluded.window_start THEN 1 ELSE attempts+1 END, window_start=CASE WHEN window_start < excluded.window_start THEN excluded.window_start ELSE window_start END")
-          .bind(key, now()).run();
+        await env.DB.prepare("INSERT INTO siel_auth_attempts (ip_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start < ? THEN 1 ELSE attempts+1 END, window_start=CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END")
+          .bind(key, now(), windowStart, windowStart).run();
         const attempts = await env.DB.prepare("SELECT attempts FROM siel_auth_attempts WHERE ip_hash=?").bind(key).first();
         if (attempts && attempts.attempts > 5) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
         const body = await request.json();
