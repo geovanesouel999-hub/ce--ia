@@ -80,7 +80,24 @@ export default {
         if (origin && !cors) return reply({ error: "Origem não permitida." }, 403);
       }
       if ((url.pathname === "/health" || url.pathname === "/api/health") && request.method === "GET") {
-        return reply({ ok: true, provider: "Cloudflare Workers AI", model: MODEL, database: "D1" });
+        let storage = "unavailable";
+        try {
+          await env.DB.prepare("SELECT 1 AS ok").first();
+          storage = "D1";
+        } catch {
+          storage = "unavailable";
+        }
+        const aiReady = Boolean(env.AI && typeof env.AI.run === "function");
+        const healthy = storage === "D1" && aiReady;
+        return reply({
+          ok: healthy,
+          provider: "Cloudflare Workers AI",
+          model: MODEL,
+          storage,
+          historySync: storage === "D1",
+          memory: storage === "D1" ? "available" : "unavailable",
+          aiBinding: aiReady
+        }, healthy ? 200 : 503);
       }
       if (url.pathname === "/api/conversations" && request.method === "GET") {
         const { results } = await env.DB.prepare(
