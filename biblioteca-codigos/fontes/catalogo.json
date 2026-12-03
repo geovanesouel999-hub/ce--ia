@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "description": "Fontes públicas para consulta. Licenças informadas pelo GitHub no momento da verificação; confirmar no repositório antes de redistribuir.",
+  "repositories": [
+    {
+      "repository": "microsoft/TypeScript",
+      "language": "TypeScript",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/microsoft/TypeScript",
+      "size_kb": 2938829,
+      "download": "blocked_by_default_size_limit"
+    },
+    {
+      "repository": "rust-lang/rust",
+      "language": "Rust",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/rust-lang/rust",
+      "size_kb": 1068115,
+      "download": "blocked_by_default_size_limit"
+    },
+    {
+      "repository": "golang/go",
+      "language": "Go",
+      "spdx": "BSD-3-Clause",
+      "url": "https://github.com/golang/go",
+      "size_kb": 480955,
+      "download": "blocked_by_default_size_limit"
+    },
+    {
+      "repository": "php/php-src",
+      "language": "PHP",
+      "spdx": "BSD-3-Clause",
+      "url": "https://github.com/php/php-src",
+      "size_kb": 696226,
+      "download": "blocked_by_default_size_limit"
+    },
+    {
+      "repository": "swiftlang/swift",
+      "language": "Swift",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/swiftlang/swift",
+      "size_kb": 1424813,
+      "download": "blocked_by_default_size_limit"
+    },
+    {
+      "repository": "vuejs/core",
+      "language": "TypeScript",
+      "spdx": "MIT",
+      "url": "https://github.com/vuejs/core",
+      "size_kb": 49481,
+      "download": "eligible_for_size_check"
+    }
+  ]
+}
