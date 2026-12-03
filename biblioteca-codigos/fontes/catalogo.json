@@ -49,6 +49,56 @@
       "url": "https://github.com/vuejs/core",
       "size_kb": 49481,
       "download": "eligible_for_size_check"
+    },
+    {
+      "repository": "nginx/nginx",
+      "language": "C",
+      "spdx": "BSD-2-Clause",
+      "url": "https://github.com/nginx/nginx",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/nginx"
+    },
+    {
+      "repository": "apache/airflow",
+      "language": "Python",
+      "spdx": "Apache-2.0",
+      "url": "https://github.com/apache/airflow",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/apache-airflow"
+    },
+    {
+      "repository": "sveltejs/svelte",
+      "language": "JavaScript/TypeScript",
+      "spdx": "MIT",
+      "url": "https://github.com/sveltejs/svelte",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/svelte"
+    },
+    {
+      "repository": "ruby/ruby",
+      "language": "C/Ruby",
+      "spdx": null,
+      "license_note": "Ruby License or 2-clause BSD; see COPYING and BSDL",
+      "url": "https://github.com/ruby/ruby",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/ruby"
+    },
+    {
+      "repository": "obra/superpowers",
+      "language": "JavaScript/TypeScript/Shell",
+      "spdx": "MIT",
+      "url": "https://github.com/obra/superpowers",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/superpowers"
+    },
+    {
+      "repository": "cursor/plugins",
+      "language": "Shell/TypeScript",
+      "spdx": null,
+      "license_note": "Only advisor and continual-learning subdirectories imported; each has its own MIT LICENSE",
+      "url": "https://github.com/cursor/plugins",
+      "download": "partially_imported",
+      "local_path": "biblioteca-codigos/projetos/cursor-plugins"
     }
   ]
 }
