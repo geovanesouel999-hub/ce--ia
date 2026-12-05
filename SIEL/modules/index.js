@@ -6,3 +6,4 @@ export {inspectChart} from "./chart-reader.js";
 export {createPatchProposal,applyApprovedProposal} from "./self-development.js";
 export {generateCandidates,compareCandidates} from "./solution-lab.js";
 export {benchmarkCandidates} from "./benchmark-lab.js";
+export {createLearningLedger} from "./learning-ledger.js";
