@@ -5,7 +5,10 @@ const { Pool } = pg;
 export const pool = config.databaseUrl
   ? new Pool({
       connectionString: config.databaseUrl,
-      ssl: config.databaseSsl ? { rejectUnauthorized: false } : undefined,
+      ssl: config.databaseSsl ? {
+        rejectUnauthorized: true,
+        ...(config.databaseSslCa ? { ca: config.databaseSslCa } : {})
+      } : undefined,
       max: 10,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000,
