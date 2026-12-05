@@ -27,3 +27,10 @@ CREATE TABLE IF NOT EXISTS siel_auth_attempts (
   window_start TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0
 );
+
+-- Estado dos plugins locais da SIEL.
+CREATE TABLE IF NOT EXISTS siel_plugins (
+  id TEXT PRIMARY KEY,
+  enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
+  updated_at TEXT NOT NULL
+);

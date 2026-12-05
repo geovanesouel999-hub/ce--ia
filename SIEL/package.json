@@ -1,0 +1,9 @@
+{
+  "name": "siel-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:plugins": "node --test plugins/registry.test.js",
+    "check:plugins": "node --check worker.js && node --check plugins/registry.js"
+  }
+}
