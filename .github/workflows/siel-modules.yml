@@ -1,0 +1,28 @@
+name: SIEL Modules Tests
+on:
+  push:
+    paths:
+      - "SIEL/modules/**"
+      - "SIEL/worker.js"
+      - "SIEL/schema.sql"
+      - "SIEL/package.json"
+      - ".github/workflows/siel-modules.yml"
+  pull_request:
+    paths:
+      - "SIEL/modules/**"
+      - "SIEL/worker.js"
+      - "SIEL/schema.sql"
+      - "SIEL/package.json"
+      - ".github/workflows/siel-modules.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SIEL
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
