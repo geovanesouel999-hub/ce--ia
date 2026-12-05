@@ -2,19 +2,20 @@
 
 Módulo independente do GEON para controlar dispositivos próprios/autorizados a partir de PC ou Android.
 
-## Estado desta entrega
-- Relay WebSocket com pareamento de uso único por código temporário.
-- Aprovação obrigatória no dispositivo-alvo antes de liberar comandos.
-- Sessão exclusiva por dispositivo; encerramento por qualquer participante.
-- Validação de comandos por tipo, limites de coordenadas/texto e allowlist de teclas.
-- Limite de 60 mensagens por conexão a cada 10 segundos.
-- Health check HTTP em `/health`; WebSocket em `/ws`.
-- Testes automatizados do protocolo e workflow GitHub Actions.
+## Componentes
+- Relay WebSocket Node.js em `server/`, com pareamento temporário, aprovação no alvo, sessão exclusiva e validação.
+- Agente desktop Node.js em `agents/desktop/`, com aprovação presencial no terminal.
+- Agente Android Kotlin em `agents/android/`, com conexão WSS, código de pareamento, aprovação em diálogo local e botão de encerramento.
+- Interface web em `web/` para evolução do controlador.
+- Testes do protocolo e workflow GitHub Actions.
 
-**Limitação importante:** o relay apenas transporta comandos. Ele não injeta teclado/mouse no sistema operacional, não captura tela e não transfere arquivos sozinho. Isso exige agentes nativos Android e desktop, permissões explícitas e implementação específica por plataforma. Não há acesso oculto.
+## Estado real
+O Android agora possui um projeto nativo inicial compilável em intenção, mas ainda precisa passar pelo build do CI e por teste em aparelho real. O executor Android só tenta inserir texto no campo editável focado e executar um toque no centro da tela. Não implementa movimento de ponteiro, teclado geral, clipboard, captura de tela, áudio ou arquivos. A conexão fica vinculada à Activity; sair do app encerra a conexão.
 
-## Requisitos e execução
-Node.js 20 ou superior.
+O relay apenas transporta comandos. Não injeta teclado/mouse no sistema operacional, não captura tela e não transfere arquivos sozinho. Não há acesso oculto.
+
+## Relay
+Requer Node.js 20 ou superior.
 
 ```bash
 cd CONTROLE-REMOTO
@@ -23,25 +24,18 @@ npm test
 npm start
 ```
 
-Por padrão, o servidor escuta em `127.0.0.1:8787`. O health check fica em `http://127.0.0.1:8787/health`. Para rede local, configure `HOST=0.0.0.0`; antes de expor à internet, use WSS/TLS, autenticação forte e firewall.
+Por padrão, escuta em `127.0.0.1:8787`; health check em `http://127.0.0.1:8787/health`; WebSocket em `/ws`. Para uso remoto, publique atrás de TLS e use `wss://`. Não exponha o relay diretamente à internet sem autenticação de dispositivo, proteção contra brute force e firewall.
 
-## Fluxo
-1. O agente do dispositivo-alvo conecta e envia `device.register`.
-2. O relay devolve um código de pareamento de seis dígitos, válido por 120 segundos.
-3. O controlador envia `controller.pair` com o código.
-4. O dispositivo-alvo mostra a solicitação e exige aprovação local.
-5. O relay encaminha somente comandos válidos da allowlist.
-6. Qualquer participante pode encerrar a sessão; uma queda exige novo pareamento.
+## Android
+Abra `agents/android/` no Android Studio com JDK 17 e Android SDK 35. O app aceita somente `wss://host/ws`. O usuário ativa o serviço de acessibilidade manualmente nas configurações e aprova cada sessão dentro do app. Fechar a Activity encerra a conexão. Nenhum APK foi publicado nesta etapa.
 
 ## Segurança
-- O código é de uso único e expira em 120 segundos.
-- Apenas um controlador pode ocupar o dispositivo em cada sessão.
-- Limite de 60 mensagens por conexão em janela de 10 segundos.
-- Payload WebSocket máximo de 16 KiB.
-- Captura de tela e área de transferência exigem sinal explícito de consentimento no comando e confirmação nativa pelo agente.
-- O relay não aceita execução de shell ou comandos arbitrários.
-- O agente deve validar novamente todos os dados e exibir indicador persistente de sessão.
-- Não exponha o serviço publicamente sem WSS/TLS, autenticação por dispositivo, proteção contra brute force e firewall.
+- Código de pareamento de uso único, seis dígitos, validade de 120 segundos.
+- Aprovação local obrigatória e sessão exclusiva.
+- Limite de 60 mensagens por conexão em janela de 10 segundos; payload máximo 16 KiB.
+- Sem execução de shell ou comandos arbitrários.
+- Captura de tela, áudio e clipboard não estão implementados.
+- Use somente em dispositivos próprios/autorizados e mantenha o indicador do app visível.
 
-## Próximas integrações
-Implementar agentes nativos em `agents/android` e `agents/desktop`. Android requer serviço em primeiro plano, consentimento do usuário e APIs oficiais de acessibilidade/MediaProjection. Desktop requer agente instalado e consentimento local.
+## Próximas etapas
+Serviço Android em primeiro plano com notificação persistente, coordenadas calibradas, teclado com allowlist, autenticação de dispositivo no relay, testes instrumentados em Android real e revisão de segurança antes de uso externo.
