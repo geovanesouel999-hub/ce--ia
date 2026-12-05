@@ -113,7 +113,7 @@ const logout = await call("/api/logout", { method: "POST", cookie });
 check(logout.response.status === 200 && /Max-Age=0/.test(logout.response.headers.get("set-cookie") || ""), "logout expires the session cookie");
 
 const afterLogout = await call("/api/lab/validate", {
-  method: "POST", cookie, body: { language: "json", code: '{"ok":true}' }
+  method: "POST", body: { language: "json", code: '{"ok":true}' }
 });
 check(afterLogout.response.status === 401, "private routes reject requests after logout");
 
