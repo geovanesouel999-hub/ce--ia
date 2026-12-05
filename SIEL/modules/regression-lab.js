@@ -92,7 +92,7 @@ export function runRegressionSuite(task, candidateNames) {
   }
 
   const results = names.map(name => {
-    const implementation = suite.implementations[name];
+    const implementation = Object.hasOwn(suite.implementations, name) ? suite.implementations[name] : undefined;
     if (!implementation) {
       return {name, status:"inconclusive", passed:0, failed:0, total:suite.cases.length,
         reason:"Candidato fora da lista permitida; nenhuma execução realizada."};
