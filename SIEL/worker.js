@@ -68,6 +68,16 @@ const PAGE=String.raw`<!doctype html>
 <div class="csv-result" id="csvResult" aria-live="polite"></div>
 </div>
 
+<div class="csv-lab" id="codeLab">
+<h3>🧪 Laboratório de código</h3>
+<p>Faça uma pré-verificação de trechos sem executá-los. JSON é analisado pelo parser; JavaScript, HTML e CSS recebem apenas verificações de política e tamanho.</p>
+<label for="labLanguage">Linguagem</label><select id="labLanguage"><option value="javascript">JavaScript</option><option value="json">JSON</option><option value="html">HTML</option><option value="css">CSS</option></select>
+<label for="labCode">Código para verificar</label><textarea id="labCode" rows="8" maxlength="20000" spellcheck="false" placeholder="Cole seu código aqui (máximo 20 KB)"></textarea>
+<button type="button" id="labValidate">Verificar código</button>
+<div class="csv-status" id="labStatus" role="status" aria-live="polite">O código não será executado nem publicado.</div>
+<div class="csv-result" id="labResult" aria-live="polite"></div>
+</div>
+
 <div class="field"><label for="evolutionPin">PIN do laboratório de código</label><input id="evolutionPin" type="password" autocomplete="off" maxlength="128" placeholder="PIN configurado no Worker"><small style="color:var(--muted)">Fica apenas nesta sessão e autoriza propostas de evolução.</small></div><div class="field"><label for="prompt">Instruções pessoais</label><textarea id="prompt" maxlength="2500" placeholder="Ex.: prefiro respostas curtas e exemplos práticos."></textarea></div>
 <div class="field"><label for="temp">Criatividade: <b id="tempLabel">0,5</b></label><input id="temp" type="range" min="0" max="1.2" step=".1"></div>
 <div class="field"><label for="tokens">Tamanho das respostas</label><select id="tokens"><option value="512">Curta</option><option value="900">Média</option><option value="1400">Detalhada</option></select></div>
@@ -139,6 +149,27 @@ $("csvAnalyze").onclick=async()=>{
   renderCSV(data.analysis);statusEl.textContent="Análise concluída: "+data.analysis.rows+" linhas e "+data.analysis.series.length+" séries numéricas.";
  }catch(error){statusEl.textContent=error.message||"Não foi possível analisar o CSV.";statusEl.className="csv-status csv-error"}
  finally{button.disabled=false;button.textContent="Analisar dados"}
+};
+$("labValidate").onclick=async()=>{
+ const language=$("labLanguage").value,code=$("labCode").value,statusEl=$("labStatus"),button=$("labValidate"),root=$("labResult");
+ if(!code.trim()){statusEl.textContent="Cole um trecho de código primeiro.";statusEl.className="csv-status csv-error";return}
+ if(new TextEncoder().encode(code).length>20000){statusEl.textContent="O código excede o limite de 20 KB.";statusEl.className="csv-status csv-error";return}
+ button.disabled=true;button.textContent="Verificando…";statusEl.className="csv-status";statusEl.textContent="Executando apenas pré-verificações…";root.replaceChildren();root.style.display="none";
+ try{
+  const response=await fetch("/api/lab/validate",{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify({language,code})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.message||data.error||"Falha na verificação (HTTP "+response.status+").");
+  const result=data.validation;root.replaceChildren();root.style.display="block";
+  const summary=csvNode("p","csv-status",result.summary+" Bytes: "+result.bytes+". Execução: não realizada.");
+  root.append(summary);
+  const state=csvNode("p","csv-status",result.accepted?"Nenhum bloqueio encontrado na pré-verificação.":"Foram encontrados bloqueios.");
+  if(!result.accepted)state.className="csv-status csv-error";
+  root.append(state);
+  if(result.findings.length){const list=document.createElement("ul");for(const finding of result.findings){const item=document.createElement("li");item.textContent=(finding.severity==="error"?"ERRO: ":"AVISO: ")+finding.message;list.append(item)}root.append(list)}
+  else root.append(csvNode("p","csv-status","Nenhum alerta nesta etapa."));
+  statusEl.textContent="Verificação concluída. Isso não certifica o código como seguro.";
+ }catch(error){statusEl.textContent=error.message||"Não foi possível verificar o código.";statusEl.className="csv-status csv-error"}
+ finally{button.disabled=false;button.textContent="Verificar código"}
 };
 function openPanel(){$("panel").classList.add("open");$("backdrop").classList.add("show")}function closePanel(){$("panel").classList.remove("open");if(!$("sidebar").classList.contains("open"))$("backdrop").classList.remove("show")}
 function closeMenu(){$("sidebar").classList.remove("open");if(!$("panel").classList.contains("open"))$("backdrop").classList.remove("show")}
