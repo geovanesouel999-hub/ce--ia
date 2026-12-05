@@ -23,10 +23,11 @@ const env = {
   }
 };
 
-async function call(path, { method = "GET", body, cookie } = {}) {
+async function call(path, { method = "GET", body, cookie, authorization } = {}) {
   const headers = {};
   if (body !== undefined) headers["content-type"] = "application/json";
   if (cookie) headers.cookie = cookie;
+  if (authorization) headers.authorization = authorization;
   const request = new Request("https://siel.test" + path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body)
   });
@@ -64,6 +65,30 @@ check(/^siel_session=\d+\.[a-f0-9]{64}$/.test(cookie), "session cookie is signed
 
 const session = await call("/api/session", { cookie });
 check(session.response.status === 200 && session.data.authenticated === true, "session endpoint validates signed cookie");
+
+const deviceId = "123e4567-e89b-42d3-a456-426614174000";
+const pairingWithoutSession = await call("/api/device/connect", {
+  method: "POST", body: { deviceId }
+});
+check(pairingWithoutSession.response.status === 401, "device pairing requires an authenticated Siel session");
+
+const pairing = await call("/api/device/connect", {
+  method: "POST", cookie, body: { deviceId, appVersion: "test", androidVersion: "test", deviceModel: "CI" }
+});
+check(pairing.response.status === 200 && typeof pairing.data.token === "string", "authenticated device pairing issues a device token");
+const deviceAuthorization = "Bearer " + pairing.data.token;
+const heartbeat = await call("/api/device/heartbeat", {
+  method: "POST", authorization: deviceAuthorization, body: { deviceId }
+});
+check(heartbeat.response.status === 200 && heartbeat.data.status === "READY", "device heartbeat accepts its Bearer token without a browser session");
+const deviceStatus = await call("/api/device/status?deviceId=" + deviceId, {
+  authorization: deviceAuthorization
+});
+check(deviceStatus.response.status === 200 && deviceStatus.data.connected === true, "device status accepts its Bearer token without a browser session");
+const disconnect = await call("/api/device/disconnect", {
+  method: "POST", authorization: deviceAuthorization, body: { deviceId }
+});
+check(disconnect.response.status === 200 && disconnect.data.status === "DISCONNECTED", "device disconnect accepts its Bearer token without a browser session");
 
 const csv = await call("/api/analyze/series", {
   method: "POST", cookie,
