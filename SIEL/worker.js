@@ -13,7 +13,7 @@ async function authHmac(value, secret) { const key=await crypto.subtle.importKey
 function authHex(bytes){return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");}
 function authEqual(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0;}
 async function makeSessionCookie(secret){const expires=Math.floor(Date.now()/1000)+604800;const signature=authHex(await authHmac(String(expires),secret));return `siel_session=${expires}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800`;}
-async function hasSession(request,secret){if(!secret)return false;const raw=request.headers.get("Cookie")||"";const match=raw.match(/(?:^|;\\s*)siel_session=(\\d+)\\.([a-f0-9]{64})(?:;|$)/);if(!match)return false;const expires=Number(match[1]);if(!Number.isSafeInteger(expires)||expires<Math.floor(Date.now()/1000))return false;const supplied=Uint8Array.from(match[2].match(/../g),x=>parseInt(x,16));return authEqual(await authHmac(String(expires),secret),supplied);}
+async function hasSession(request,secret){if(!secret)return false;const raw=request.headers.get("Cookie")||"";const match=raw.match(/(?:^|;\s*)siel_session=(\d+)\.([a-f0-9]{64})(?:;|$)/);if(!match)return false;const expires=Number(match[1]);if(!Number.isSafeInteger(expires)||expires<Math.floor(Date.now()/1000))return false;const supplied=Uint8Array.from(match[2].match(/../g),x=>parseInt(x,16));return authEqual(await authHmac(String(expires),secret),supplied);}
 
 const PAGE=String.raw`<!doctype html>
 <html lang="pt-BR"><head>
