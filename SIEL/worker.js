@@ -2,6 +2,7 @@ const MODEL = "@cf/zai-org/glm-4.7-flash";
 import { createCodeMaster } from "./modules/code-master.js";
 import { analyzeCandles } from "./modules/technical-analysis.js";
 import { fetchKlines } from "./modules/market-data.js";
+import { backtestEmaCross } from "./modules/backtest.js";
 
 const codeMaster = createCodeMaster();
 const now = () => new Date().toISOString();
@@ -296,6 +297,25 @@ export default {
         } catch (error) {
           return json({ error: error.message || "Falha ao consultar dados públicos.", execution: "read-only" },
             error.status === 429 ? 429 : error.status === 502 ? 502 : 400);
+        }
+      }
+      if (url.pathname === "/api/market/backtest" && request.method === "POST") {
+        let body;
+        try { body = await request.json(); }
+        catch { return json({ error: "JSON inválido." }, 400); }
+        if (!Array.isArray(body.candles) || body.candles.length > 5000) {
+          return json({ error: "Informe entre 3 e 5.000 candles OHLCV." }, 400);
+        }
+        try {
+          const report = backtestEmaCross(body.candles, body.options || {});
+          return json({
+            engine: "SIEL Historical Backtest",
+            report,
+            execution: "simulation-only",
+            disclaimer: "Resultado histórico hipotético; não é recomendação de investimento nem garantia de retorno."
+          });
+        } catch (error) {
+          return json({ error: error.message || "Falha no backtest." }, 400);
         }
       }
       if (url.pathname === "/api/market/analyze" && request.method === "POST") {
