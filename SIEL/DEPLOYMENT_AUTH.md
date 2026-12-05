@@ -24,3 +24,16 @@ Use valores diferentes. Guarde-os em um gerenciador de senhas. Não reutilize a 
 ## Publicação
 
 Não publique esta versão enquanto os dois Secrets não estiverem configurados. A lista de Secrets consultada no Worker não mostrou esses dois nomes. Depois de configurá-los, valide o login e o logout antes de considerar a versão pronta.
+
+## PIN do laboratório de evolução
+
+O modo **Autodesenvolvimento** também exige o Secret opcional `SECRET_PIN`. Sem ele, o endpoint de propostas responde que o PIN não está configurado. Cadastre um PIN forte diretamente no Cloudflare como Secret; não o coloque no repositório. O PIN informado na interface é mantido apenas na sessão do navegador.
+
+## Publicação pelo GitHub Actions
+
+O workflow `.github/workflows/siel-deploy.yml` é manual e exige marcar a confirmação de produção. Antes de executá-lo, cadastre no repositório em **Settings → Secrets and variables → Actions**:
+
+- `CLOUDFLARE_API_TOKEN`: token com permissão de editar Workers Scripts na conta.
+- `CLOUDFLARE_ACCOUNT_ID`: identificador da conta Cloudflare.
+
+O workflow valida sintaxe, testes funcionais e bundle antes de publicar. O Wrangler preserva os Secrets existentes quando publica o código; o workflow não envia nem imprime os valores de `SIEL_PASSWORD` ou `SIEL_SESSION_SECRET`. A publicação não é automática em push ou pull request.
