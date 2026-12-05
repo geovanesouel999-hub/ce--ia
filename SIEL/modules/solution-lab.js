@@ -33,10 +33,10 @@ export function compareCandidates(candidates) {
         typeof candidate.time !== "string" || typeof candidate.space !== "string") {
       throw new TypeError(`Candidato ${index + 1} inválido`);
     }
-    const complexityPenalty = /O\\(n²\\)|O\\(n\\s*\\*\\s*n\\)/i.test(candidate.time) ? 30 :
-      /O\\(n log n\\)/i.test(candidate.time) ? 12 :
-      /O\\(log n\\)/i.test(candidate.time) ? 5 :
-      /O\\(n\\)/i.test(candidate.time) ? 10 : 20;
+    const complexityPenalty = candidate.time.includes("O(n²)") || candidate.time.includes("O(n * n)") ? 30 :
+      candidate.time.includes("O(n log n)") ? 12 :
+      candidate.time.includes("O(log n)") ? 5 :
+      candidate.time.includes("O(n)") ? 10 : 20;
     const lengthPenalty = Math.min(20, Math.ceil(candidate.code.length / 250));
     const score = Math.max(0, 100 - complexityPenalty - lengthPenalty);
     return {name:candidate.name || `candidato-${index + 1}`, time:candidate.time, space:candidate.space, score,
