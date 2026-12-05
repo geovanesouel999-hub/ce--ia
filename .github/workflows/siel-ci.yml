@@ -33,3 +33,5 @@ jobs:
         run: node .github/scripts/check-siel.mjs
       - name: Run code lab functional tests
         run: node .github/scripts/test-code-lab.mjs
+      - name: Run Worker runtime tests with local mocks
+        run: node SIEL/tests/worker.test.mjs
