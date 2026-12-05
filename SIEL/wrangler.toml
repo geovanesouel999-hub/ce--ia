@@ -9,3 +9,6 @@ binding = "AI"
 binding = "DB"
 database_name = "omega-civ-intelligence"
 database_id = "31239d32-2120-4fb2-bccf-85d6fafa510a"
+
+# Previews isolados: não compartilhar o D1 de produção.
+previews = { ai = { binding = "AI" } }
