@@ -10,7 +10,7 @@ Módulo independente do GEON para controlar dispositivos próprios/autorizados a
 - Testes do protocolo e workflow GitHub Actions.
 
 ## Estado real
-O Android agora possui um projeto nativo inicial compilável em intenção, mas ainda precisa passar pelo build do CI e por teste em aparelho real. O executor Android só tenta inserir texto no campo editável focado e executar um toque no centro da tela. Não implementa movimento de ponteiro, teclado geral, clipboard, captura de tela, áudio ou arquivos. A conexão fica vinculada à Activity; sair do app encerra a conexão.
+O Android agora possui um projeto nativo inicial, mas ainda precisa passar pelo build do CI e por teste em aparelho real. O executor Android insere texto no campo editável focado e executa toque esquerdo em coordenadas absolutas de pixels enviadas pelo controlador. Não implementa movimento de ponteiro, teclado geral, clipboard, captura de tela, áudio ou arquivos. A conexão fica vinculada à Activity; sair do app encerra a conexão.
 
 O relay apenas transporta comandos. Não injeta teclado/mouse no sistema operacional, não captura tela e não transfere arquivos sozinho. Não há acesso oculto.
 
