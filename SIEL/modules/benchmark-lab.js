@@ -81,7 +81,9 @@ export function benchmarkCandidates(task, candidates, {
   const expectedValue = expected(task, input, searchTarget);
   const results = candidates.map(candidate => {
     if (!candidate || typeof candidate.name !== "string") throw new TypeError("Candidato sem nome");
-    const implementation = Object.hasOwn(implementations[task], candidate.name)\n      ? implementations[task][candidate.name]\n      : undefined;
+    const implementation = Object.hasOwn(implementations[task], candidate.name)
+      ? implementations[task][candidate.name]
+      : undefined;
     if (!implementation) return {name:candidate.name, passed:false, reason:"Implementação não permitida para benchmark"};
     if (candidate.name === "filter-indexof" && size > 5000) {
       return {name:candidate.name, passed:false, reason:"Limite de 5.000 itens para evitar benchmark quadrático excessivo"};
