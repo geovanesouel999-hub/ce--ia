@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - "SIEL/modules/**"
+      - "SIEL/worker.js"
+      - "SIEL/schema.sql"
       - "SIEL/package.json"
       - ".github/workflows/siel-modules.yml"
   pull_request:
