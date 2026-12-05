@@ -13,7 +13,7 @@ const checks = [
   ["graph data analysis mode exists", /leitura_graficos/.test(source)],
   ["all five new modes are selectable in the UI", ["Código Mestre","Código Bruto","Código Livre","Código Suave","Leitura de Gráficos (dados/CSV)"].every(label => source.includes(label))],
   ["CSV parser exists with quote handling", source.includes("function parseCSV(text, requestedDelimiter)") && source.includes("CSV contém aspas sem fechamento.")],
-  ["CSV analysis endpoint is authenticated by API guard", source.includes('/api/analyze/series') && source.indexOf('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))') < source.indexOf('/api/analyze/series')],
+  ["CSV analysis endpoint is authenticated by API guard", source.includes('/api/analyze/series') && source.indexOf('if(u.pathname.startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET)))') < source.indexOf('if(u.pathname==="/api/analyze/series"')],
   ["CSV input is size-limited", source.includes("b.csv.length>100000")],
   ["CSV row and column limits are enforced", source.includes("rows.length>1001") && source.includes("width>30")],
   ["CSV output includes trend and outlier analysis", source.includes("changePercent:change") && source.includes("outlierValues:outliers.slice(0,20)")],
