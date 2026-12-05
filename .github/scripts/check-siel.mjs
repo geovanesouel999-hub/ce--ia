@@ -28,6 +28,7 @@ const checks = [
   ["code lab renders findings without HTML injection", source.includes('root.append(list)') && source.includes('item.textContent=')],
   ["code lab endpoint is authenticated", source.includes('/api/lab/validate') && source.indexOf('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))') < source.indexOf('u.pathname==="/api/lab/validate"')],
   ["code lab enforces supported languages and size limits", source.includes('["javascript","json","html","css"]') && source.includes("code.length>20000")],
+  ["code lab enforces the 20 KB UTF-8 byte limit", source.includes("const byteLength=new TextEncoder().encode(code).length") && source.includes("if(byteLength>20000)") && source.includes("bytes:byteLength")],
   ["code lab blocks dynamic execution primitives", source.includes("eval") && source.includes("Function") && source.includes("WebAssembly") && source.includes("import")],
   ["code lab never executes submitted snippets", source.includes('execution:"not_executed"') && !source.includes("eval(b.code)")],
   ["JSON lab validation uses the native parser", source.includes("JSON.parse(code)")],
