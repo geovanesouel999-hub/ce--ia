@@ -83,3 +83,7 @@ console.log(report.results);
 ```
 
 O benchmark também isola exceções de uma implementação permitida e registra o candidato como reprovado, sem interromper todo o relatório. A validação funcional permanece separada da medição de desempenho.
+
+
+## Runtime de plugins preservado
+O catálogo local de plugins permanece em `plugins/registry.js`, com allowlist explícita e sem execução dinâmica. As rotas autenticadas `GET /api/plugins`, `POST /api/plugins/:id/toggle`, `POST /api/plugins/:id/run` e `GET/POST /api/plugin-proposals` mantêm o catálogo e o Estúdio de Plugins. Propostas são metadados em estado `draft`; não são instaladas nem executadas automaticamente. As tabelas `siel_plugins` e `siel_plugin_proposals` permanecem no `schema.sql`.
