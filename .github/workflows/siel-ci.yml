@@ -11,6 +11,7 @@ on:
       - "SIEL/**"
       - ".github/workflows/siel-ci.yml"
       - ".github/scripts/check-siel.mjs"
+      - ".github/scripts/test-code-lab.mjs"
   workflow_dispatch:
 
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: node --check SIEL/worker.js
       - name: Check Siel evolution safeguards
         run: node .github/scripts/check-siel.mjs
+      - name: Run code lab functional tests (no submitted code execution)
+        run: node .github/scripts/test-code-lab.mjs
       - name: Run code lab functional tests
         run: node .github/scripts/test-code-lab.mjs
       - name: Run Worker runtime tests with local mocks
