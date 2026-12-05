@@ -31,7 +31,20 @@ const PAGE=String.raw`<!doctype html>
 .composerwrap{padding:10px 18px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 23%)}.status{width:min(820px,100%);margin:0 auto 7px;color:var(--muted);font-size:11px;min-height:15px}.composer{width:min(820px,100%);margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:var(--shadow)}.composer textarea{display:block;width:100%;min-height:43px;max-height:170px;resize:none;border:0;outline:0;background:transparent;color:var(--text);padding:8px}.composer textarea::placeholder{color:var(--muted)}.composerfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}.tools{display:flex;gap:2px}.toolbtn{font-size:12px;padding:7px 9px}.send:disabled{opacity:.55;cursor:not-allowed}.send.stop{background:#a84659}.hint{text-align:center;color:var(--muted);font-size:10px;margin-top:8px}
 .backdrop{position:fixed;inset:0;background:#0008;z-index:20;display:none}.backdrop.show{display:block}.panel{position:fixed;z-index:21;right:0;top:0;height:100dvh;width:min(410px,94vw);overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:22px;transform:translateX(105%);transition:transform .22s}.panel.open{transform:translateX(0)}.panelhead,.fieldrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.field{margin:16px 0}.field label{display:block;font-size:13px;margin-bottom:7px}.field input:not([type=checkbox]):not([type=range]),.field select,.field textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}.field textarea{min-height:110px;resize:vertical}.field input[type=range]{width:100%;accent-color:var(--accent)}.panelbuttons{display:flex;gap:9px}.panelbuttons>*{flex:1}
 .welcome{max-width:760px;padding:5vh 12px 4vh}.welcome-kicker{display:inline-flex;align-items:center;gap:7px;margin:0 auto 16px;padding:7px 12px;border:1px solid #9b7ae855;border-radius:999px;background:#8e6bd51a;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1.4px}.welcome .logo{width:64px;height:64px;margin-bottom:17px;box-shadow:0 10px 35px #8061d566}.welcome h1{font-size:clamp(30px,5.5vw,46px);letter-spacing:-1.2px}.welcome-lead{max-width:540px;margin:0 auto 22px;color:var(--muted);font-size:15px;line-height:1.6}.modelnote{display:grid;gap:6px;text-align:left;max-width:650px;margin:18px auto 22px;padding:15px 17px;border:1px solid #9b7ae855;border-left:4px solid var(--accent);border-radius:14px;background:linear-gradient(110deg,#8e6bd51c,var(--panel));color:var(--muted);font-size:12px;line-height:1.6}.modelnote b{color:var(--text);font-size:14px}.suggestions{gap:12px}.suggestion{min-height:94px;padding:17px;border-radius:16px;background:linear-gradient(145deg,var(--panel),var(--panel2));transition:transform .16s,border-color .16s,box-shadow .16s}.suggestion:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 9px 24px #0003}.suggestion b{font-size:14px;margin-bottom:7px}.suggestion small{font-size:12px;line-height:1.5}.identity small{font-size:10px;letter-spacing:.15px}.nextsteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nextsteps button{min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--muted);font:inherit;font-size:12px;cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}button,.historyopen,.del{touch-action:manipulation}@media(max-width:760px){.welcome{padding:4vh 8px 3vh}.welcome .logo{width:56px;height:56px}.welcome h1{font-size:32px}.welcome-lead{font-size:14px;margin-bottom:18px}.suggestions{grid-template-columns:1fr;gap:9px}.suggestion{min-height:70px;padding:14px 16px}.modelnote{margin:14px 0 18px;padding:13px}.nextsteps button{min-height:42px}.composer textarea{font-size:16px}.iconbtn,.send{min-height:44px;min-width:44px}}@keyframes pulse{50%{opacity:.25;transform:translateY(-3px)}}@media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:fixed;z-index:22;inset:0 auto 0 0;width:min(280px,82vw);transform:translateX(-105%);transition:transform .22s;box-shadow:var(--shadow)}.sidebar.open{transform:translateX(0)}.mobilemenu{display:inline-flex}.top{height:62px;padding:0 10px}.identity strong{font-size:14px}.scroll{padding:20px 11px}.msgbody{max-width:87%}.composerwrap{padding:8px 10px max(11px,env(safe-area-inset-bottom))}.suggestions{grid-template-columns:1fr}.welcome{padding-top:5vh}.toolbtn{font-size:11px;padding:7px}.hint{font-size:9px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.authgate{min-height:100dvh;display:grid;place-items:center;padding:22px;background:var(--bg)}.authcard{width:min(390px,100%);padding:26px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow)}.authcard h1{margin:0 0 8px;font-size:24px}.authcard p{color:var(--muted);font-size:13px}.authcard input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);margin:10px 0}.autherror{min-height:22px;color:#ff9cab;font-size:12px}</style></head><body>
+.authgate{min-height:100dvh;display:grid;place-items:center;padding:22px;background:var(--bg)}.authcard{width:min(390px,100%);padding:26px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow)}.authcard h1{margin:0 0 8px;font-size:24px}.authcard p{color:var(--muted);font-size:13px}.authcard input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);margin:10px 0}.autherror{min-height:22px;color:#ff9cab;font-size:12px}
+.csv-lab{border:1px solid var(--line);border-radius:13px;padding:12px;margin:14px 0;background:var(--panel)}
+.csv-lab h3{font-size:14px;margin:0 0 6px}.csv-lab p{font-size:11px;color:var(--muted);margin:0 0 10px}
+.csv-lab input[type=file],.csv-lab select{width:100%;max-width:100%;font-size:12px;color:var(--text);margin:5px 0 9px}
+.csv-lab button{width:100%;border:0;border-radius:9px;padding:10px;background:var(--accent);color:white;font-weight:650;cursor:pointer}
+.csv-result{display:none;margin-top:12px}.csv-status{font-size:11px;color:var(--muted);margin:8px 0}
+.csv-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.csv-metric{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px;min-width:0}
+.csv-metric small{display:block;color:var(--muted);font-size:10px}.csv-metric b{font-size:14px;overflow-wrap:anywhere}
+.csv-series{border-top:1px solid var(--line);padding:10px 0}.csv-series h4{font-size:12px;margin:0 0 7px}
+.csv-series dl{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0}.csv-series dl div{font-size:10px;color:var(--muted)}.csv-series dd{margin:2px 0 0;color:var(--text);font-weight:650;overflow-wrap:anywhere}
+.csv-chart{width:100%;height:100px;display:block;background:var(--bg);border-radius:8px;margin:8px 0}
+.csv-error{color:#ff9cab}.csv-download{display:block;text-align:center;color:var(--accent);font-size:11px;margin-top:8px}
+</style></head><body>
 <section class="authgate" id="authGate"><form class="authcard" id="authForm"><div class="logo">✦</div><h1>Entrar na Siel</h1><p>Área privada. Informe sua senha de acesso.</p><input id="authPassword" type="password" autocomplete="current-password" placeholder="Senha de acesso" required maxlength="256"><button class="primary" type="submit" style="width:100%">Entrar</button><div class="autherror" id="authError" role="alert"></div></form></section><div class="app" id="sielApp" style="display:none"><aside class="sidebar" id="sidebar" aria-label="Menu e histórico">
 <div class="brand"><div class="logo">✦</div><div><strong>Siel</strong><small>Um espaço para suas ideias</small></div></div>
 <button class="primary" id="newChat">＋ Nova conversa</button>
@@ -44,6 +57,17 @@ const PAGE=String.raw`<!doctype html>
 <div class="backdrop" id="backdrop"></div><aside class="panel" id="panel" aria-label="Configurações"><div class="panelhead"><h2>Configurações</h2><button class="iconbtn" id="close" aria-label="Fechar">✕</button></div>
 <div class="field"><label for="tone">Estilo das respostas</label><select id="tone"><option value="amigavel">Amigável e acolhedor</option><option value="direto">Direto e objetivo</option><option value="criativo">Criativo</option><option value="didatico">Didático e explicativo</option></select></div>
 <div class="field"><label for="mode">Modo de trabalho</label><select id="mode"><option value="geral">Geral</option><option value="estudo">Estudo</option><option value="programacao">Programação</option><option value="criativo">Criação</option><option value="autodesenvolvimento">Autodesenvolvimento</option><option value="codigo_mestre">Código Mestre</option><option value="codigo_bruto">Código Bruto</option><option value="codigo_livre">Código Livre</option><option value="codigo_suave">Código Suave</option><option value="leitura_graficos">Leitura de Gráficos (dados/CSV)</option></select></div>
+
+<div class="csv-lab" id="csvLab">
+<h3>📊 Laboratório de gráficos e CSV</h3>
+<p>Importe uma planilha CSV para calcular tendências, estatísticas e anomalias. O arquivo é enviado somente ao Worker Siel autenticado.</p>
+<label for="csvFile">Arquivo CSV</label><input id="csvFile" type="file" accept=".csv,text/csv">
+<label for="csvDelimiter">Separador</label><select id="csvDelimiter"><option value="auto">Detectar automaticamente</option><option value=",">Vírgula (,)</option><option value=";">Ponto e vírgula (;)</option><option value="	">Tabulação</option><option value="|">Barra vertical (|)</option></select>
+<button type="button" id="csvAnalyze">Analisar dados</button>
+<div class="csv-status" id="csvStatus" role="status" aria-live="polite">Limite: 100 KB, 1.000 linhas e 30 colunas.</div>
+<div class="csv-result" id="csvResult" aria-live="polite"></div>
+</div>
+
 <div class="field"><label for="evolutionPin">PIN do laboratório de código</label><input id="evolutionPin" type="password" autocomplete="off" maxlength="128" placeholder="PIN configurado no Worker"><small style="color:var(--muted)">Fica apenas nesta sessão e autoriza propostas de evolução.</small></div><div class="field"><label for="prompt">Instruções pessoais</label><textarea id="prompt" maxlength="2500" placeholder="Ex.: prefiro respostas curtas e exemplos práticos."></textarea></div>
 <div class="field"><label for="temp">Criatividade: <b id="tempLabel">0,5</b></label><input id="temp" type="range" min="0" max="1.2" step=".1"></div>
 <div class="field"><label for="tokens">Tamanho das respostas</label><select id="tokens"><option value="512">Curta</option><option value="900">Média</option><option value="1400">Detalhada</option></select></div>
@@ -81,6 +105,41 @@ catch(e){pending.row.remove();const msg=e.name==="AbortError"?"Envio interrompid
 finally{clearTimeout(timer);controller=null;$("send").textContent="Enviar ↑";$("send").classList.remove("stop");$("scroll").scrollTop=$("scroll").scrollHeight}}
 $("form").onsubmit=e=>{e.preventDefault();send()};$("send").onclick=e=>{if(controller){e.preventDefault();controller.abort()}};$("input").oninput=resize;$("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}};
 $("newChat").onclick=newChat;$("newTop").onclick=newChat;$("historySearch").oninput=history;
+
+function csvNumber(v){return typeof v==="number"?v.toLocaleString("pt-BR",{maximumFractionDigits:3}):"—"}
+function csvNode(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
+function renderCSV(data){
+ const root=$("csvResult");root.replaceChildren();root.style.display="block";
+ const metrics=csvNode("div","csv-metrics");
+ [[ "Linhas",data.rows ],["Colunas",data.columns],["Séries numéricas",data.series.length],["Cabeçalho",data.headerDetected?"Detectado":"Não detectado"]].forEach(([k,v])=>{const box=csvNode("div","csv-metric");box.append(csvNode("small","",k),csvNode("b","",v));metrics.append(box)});
+ root.append(metrics);
+ data.series.forEach(series=>{
+  const section=csvNode("section","csv-series");section.append(csvNode("h4","",series.column+" · tendência "+series.trend));
+  const chart=document.createElement("canvas");chart.className="csv-chart";chart.width=640;chart.height=180;chart.setAttribute("role","img");chart.setAttribute("aria-label","Gráfico da série "+series.column);
+  const ctx=chart.getContext("2d"),values=series.values||[];const valid=values.map((v,i)=>v===null?null:{i,v}).filter(Boolean);
+  if(ctx&&valid.length>1){const min=Math.min(...valid.map(p=>p.v)),max=Math.max(...valid.map(p=>p.v)),range=max-min||1;ctx.strokeStyle="#8d7cf6";ctx.lineWidth=3;ctx.beginPath();valid.forEach((p,j)=>{const x=20+p.i/(Math.max(1,values.length-1))*600,y=155-(p.v-min)/range*130;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.fillStyle="#8d7cf6";valid.forEach(p=>{const x=20+p.i/(Math.max(1,values.length-1))*600,y=155-(p.v-min)/range*130;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill()})}
+  section.append(chart);
+  const dl=csvNode("dl","");
+  [["Média",csvNumber(series.mean)],["Mediana",csvNumber(series.median)],["Mínimo",csvNumber(series.min)],["Máximo",csvNumber(series.max)],["Desvio padrão",csvNumber(series.standardDeviation)],["Variação",series.changePercent===null?"Indefinida":csvNumber(series.changePercent)+"%"],["Pico",series.peak?csvNumber(series.peak.value)+" · "+series.peak.label:"—"],["Vale",series.trough?csvNumber(series.trough.value)+" · "+series.trough.label:"—"],["Outliers",series.outliers],["Valores ausentes",series.missing]].forEach(([k,v])=>{const item=csvNode("div","");item.append(csvNode("dt","",k),csvNode("dd","",v));dl.append(item)});
+  section.append(dl);root.append(section);
+ });
+ root.append(csvNode("p","csv-status","Análise estatística descritiva. A tendência usa a ordem das linhas; não é previsão."));
+}
+$("csvAnalyze").onclick=async()=>{
+ const file=$("csvFile").files?.[0];const statusEl=$("csvStatus"),button=$("csvAnalyze"),root=$("csvResult");
+ if(!file){statusEl.textContent="Selecione um arquivo CSV primeiro.";statusEl.className="csv-status csv-error";return}
+ if(file.size>100000){statusEl.textContent="O arquivo excede o limite de 100 KB.";statusEl.className="csv-status csv-error";return}
+ button.disabled=true;button.textContent="Analisando…";statusEl.className="csv-status";statusEl.textContent="Lendo e analisando os dados…";root.style.display="none";
+ try{
+  const csv=await file.text(),delimiter=$("csvDelimiter").value;
+  const payload={csv,...(delimiter!=="auto"?{delimiter}:{})};
+  const response=await fetch("/api/analyze/series",{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.message||data.error||"Falha na análise (HTTP "+response.status+").");
+  renderCSV(data.analysis);statusEl.textContent="Análise concluída: "+data.analysis.rows+" linhas e "+data.analysis.series.length+" séries numéricas.";
+ }catch(error){statusEl.textContent=error.message||"Não foi possível analisar o CSV.";statusEl.className="csv-status csv-error"}
+ finally{button.disabled=false;button.textContent="Analisar dados"}
+};
 function openPanel(){$("panel").classList.add("open");$("backdrop").classList.add("show")}function closePanel(){$("panel").classList.remove("open");if(!$("sidebar").classList.contains("open"))$("backdrop").classList.remove("show")}
 function closeMenu(){$("sidebar").classList.remove("open");if(!$("panel").classList.contains("open"))$("backdrop").classList.remove("show")}
 $("settings").onclick=openPanel;$("sideSettings").onclick=openPanel;$("close").onclick=closePanel;$("backdrop").onclick=()=>{closePanel();closeMenu()};$("menu").onclick=()=>{$("sidebar").classList.add("open");$("backdrop").classList.add("show")};
