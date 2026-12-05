@@ -11,3 +11,7 @@ Interface web independente da API Worker.
 - O Worker, Workers AI, D1 e os segredos permanecem no serviço atual.
 
 A implantação automática de produção pela branch `main` deve permanecer desativada; commits de branches/PRs geram somente prévias.
+
+
+## Publicação de teste
+A prévia é criada a partir de branches/PRs. A publicação automática pela branch `main` está desativada para manter a produção existente intacta.
