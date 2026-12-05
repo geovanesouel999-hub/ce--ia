@@ -91,7 +91,13 @@ export function benchmarkCandidates(task, candidates, {
     for (let run = 0; run < repetitions; run++) {
       const data = input.slice();
       const start = performance.now();
-      const actual = implementation(data, searchTarget);
+      let actual;
+      try {
+        actual = implementation(data, searchTarget);
+      } catch {
+        passed = false;
+        break;
+      }
       const elapsed = performance.now() - start;
       if (!equal(actual, expectedValue)) { passed = false; break; }
       samples.push(Number(elapsed.toFixed(4)));
