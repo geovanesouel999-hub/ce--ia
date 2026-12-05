@@ -23,6 +23,7 @@ const checks = [
   ["session cookie is HttpOnly and Secure", source.includes("HttpOnly; Secure; SameSite=Strict")],
   ["session cookie has bounded expiry", source.includes("Max-Age=604800") && source.includes("expires<Math.floor(Date.now()/1000)")],
   ["login requires strong configured secrets", source.includes("SIEL_PASSWORD.length<16") && source.includes("SIEL_SESSION_SECRET.length<32")],
+  ["login attempts use the Cloudflare rate limiter", source.includes("await limit(1)")],
   ["login page gates the private application", source.includes("id=\"authGate\"") && source.includes("id=\"sielApp\" style=\"display:none\"")],
   ["API routes are blocked without a valid session", source.includes('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))')],
 ];
