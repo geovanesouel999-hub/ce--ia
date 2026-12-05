@@ -1,5 +1,6 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 import { createCodeMaster } from "./modules/code-master.js";
+import { analyzeCandles } from "./modules/technical-analysis.js";
 
 const codeMaster = createCodeMaster();
 const now = () => new Date().toISOString();
@@ -246,6 +247,18 @@ export default {
         }
         const report = codeMaster.analyze({ source, language, license, chart });
         return json({ report, engine: "SIEL Code Master", execution: "disabled" });
+      }
+      if (url.pathname === "/api/market/analyze" && request.method === "POST") {
+        const body = await request.json();
+        if (!Array.isArray(body.candles) || body.candles.length > 5000) {
+          return json({ error: "Informe até 5.000 candles OHLCV estruturados." }, 400);
+        }
+        try {
+          const report = analyzeCandles(body.candles, body.options || {});
+          return json({ report, engine: "SIEL Technical Analysis", execution: "read-only" });
+        } catch (error) {
+          return json({ error: error.message || "Dados de mercado inválidos." }, 400);
+        }
       }
       if (url.pathname === "/api/chat" && request.method === "POST") {
         const body = await request.json();
