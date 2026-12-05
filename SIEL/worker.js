@@ -27,7 +27,7 @@ async function sessionCookie(secret) {
 async function hasSession(request, secret) {
   if (!secret) return false;
   const raw = request.headers.get("Cookie") || "";
-  const match = raw.match(/(?:^|;\\s*)siel_session=(\\d+)\\.([a-f0-9]{64})(?:;|$)/);
+  const match = raw.match(/(?:^|;\s*)siel_session=(\d+)\.([a-f0-9]{64})(?:;|$)/);
   if (!match) return false;
   const expires = Number(match[1]);
   if (!Number.isSafeInteger(expires) || expires < Math.floor(Date.now() / 1000)) return false;
