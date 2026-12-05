@@ -10,7 +10,10 @@ on:
   pull_request:
     paths:
       - "SIEL/modules/**"
+      - "SIEL/worker.js"
+      - "SIEL/schema.sql"
       - "SIEL/package.json"
+      - ".github/workflows/siel-modules.yml"
 jobs:
   test:
     runs-on: ubuntu-latest
