@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fetchKlines } from "./market-data.js";
 
 const row = (time, close = "101") => [
-  time, "100", "102", "99", close, "12.5", time + 59999,
+  time, "100", "104", "99", close, "12.5", time + 59999,
   "0", 10, "0", "0", "0"
 ];
 
