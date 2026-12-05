@@ -1,0 +1,23 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const source = readFileSync("SIEL/worker.js", "utf8");
+const checks = [
+  ["Cloudflare Workers AI model configured", /@cf\/zai-org\/glm-4\.7-flash/.test(source)],
+  ["creative base personality exists", /inteligência criativa/.test(source)],
+  ["self-development mode exists", /autodesenvolvimento/.test(source)],
+  ["proposal endpoint exists", /\/api\/evolution\/propose/.test(source)],
+  ["proposal requires configured PIN", /!env\.SECRET_PIN/.test(source)],
+  ["proposal reads current source snapshot", /evolution:source:current/.test(source)],
+  ["proposal is marked as not applied", /proposta_nao_aplicada/.test(source)],
+  ["proposal expires from KV after 30 days", /expirationTtl:2592000/.test(source)],
+  ["proposal generation uses Workers AI binding", /env\.AI\.run\(MODEL/.test(source)],
+  ["no automatic self-deployment endpoint", !/\/api\/evolution\/apply/.test(source)],
+  ["no embedded account credentials", !/(?:api[_-]?token|secret[_-]?access[_-]?key)\s*[:=]\s*["'][^"']{12,}/i.test(source)],
+];
+
+for (const [label, passed] of checks) {
+  console.log(`${passed ? "PASS" : "FAIL"} ${label}`);
+  assert.ok(passed, label);
+}
+console.log(`\n${checks.length} checks passed.`);
