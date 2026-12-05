@@ -91,3 +91,6 @@ O catálogo local de plugins permanece em `plugins/registry.js`, com allowlist e
 
 ## Sistema de plugins
 O runtime modular está em `plugins/registry.js`. Ele oferece catálogo autenticado, ativação/desativação persistente no D1 e execução de seis plugins locais. Antes do primeiro uso, aplique também a migração `plugins/schema.sql` ao mesmo banco D1 (ou aplique a seção `siel_plugins` de `schema.sql`). Consulte `plugins/README.md` para rotas, entradas e limites de segurança. Os plugins atuais não executam comandos remotos, não acessam serviços externos e não baixam código.
+
+### Exportação segura e contexto documental
+O `learning-export.js` exporta registros explícitos em texto, Markdown, JSON ou CSV, com campos permitidos, limites de tamanho, normalização de controles e neutralização de fórmulas em planilhas. O `document-learning-context.js` transforma texto/Markdown fornecido pelo usuário em referência limitada, preserva quebras de linha normalizadas e prefixa cada linha como dado não confiável. Nenhum dos módulos executa conteúdo, interpreta comandos ou persiste documentos. Testes cobrem injeção em CSV, caracteres de controle, bidi, quebras de linha e limites.
