@@ -5,8 +5,8 @@ const source = await readFile("SIEL/worker.js", "utf8");
 const encoded = Buffer.from(source).toString("base64");
 const { default: worker } = await import("data:text/javascript;base64," + encoded);
 
-const password = "test-password-only-for-ci";
-const sessionSecret = "test-session-secret-only-for-ci-0123456789";
+const password = "FAKE_CI_PASSWORD_NOT_A_SECRET_123456";
+const sessionSecret = "FAKE_CI_SESSION_SECRET_NOT_A_SECRET_1234567890";
 const kv = new Map();
 const env = {
   SIEL_PASSWORD: password,
