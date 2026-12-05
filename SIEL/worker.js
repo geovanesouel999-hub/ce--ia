@@ -147,6 +147,89 @@ export default {
         await env.DB.prepare("DELETE FROM siel_code_lessons WHERE id=?").bind(lessonId).run();
         return json({ deleted: true });
       }
+      if (url.pathname === "/api/learning/attempts" && request.method === "GET") {
+        const task = (url.searchParams.get("task") || "").trim().slice(0, 160);
+        const requestedLimit = Number(url.searchParams.get("limit") || 50);
+        const limit = Number.isInteger(requestedLimit) ? Math.min(200, Math.max(1, requestedLimit)) : 50;
+        const filterSql = task ? " WHERE task=?" : "";
+        const historyQuery = env.DB.prepare(
+          "SELECT id,task,strategy,outcome,error_code,duration_ms,created_at FROM siel_learning_attempts" +
+          filterSql + " ORDER BY created_at DESC LIMIT ?"
+        );
+        const historyResult = task
+          ? await historyQuery.bind(task, limit).all()
+          : await historyQuery.bind(limit).all();
+        const statsQuery = env.DB.prepare(
+          "SELECT strategy, COUNT(*) AS attempts, " +
+          "SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, " +
+          "SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures, " +
+          "AVG(duration_ms) AS average_duration_ms " +
+          "FROM siel_learning_attempts" + filterSql + " GROUP BY strategy ORDER BY successes * 1.0 / COUNT(*) DESC, attempts DESC"
+        );
+        const statsResult = task ? await statsQuery.bind(task).all() : await statsQuery.all();
+        const errorsQuery = env.DB.prepare(
+          "SELECT COALESCE(error_code,'erro_nao_classificado') AS error_code, COUNT(*) AS count " +
+          "FROM siel_learning_attempts WHERE outcome='failure'" +
+          (task ? " AND task=?" : "") +
+          " GROUP BY error_code ORDER BY count DESC LIMIT 20"
+        );
+        const errorsResult = task ? await errorsQuery.bind(task).all() : await errorsQuery.all();
+        const totalsQuery = env.DB.prepare(
+          "SELECT COUNT(*) AS total, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, " +
+          "SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures FROM siel_learning_attempts" + filterSql
+        );
+        const totals = task ? await totalsQuery.bind(task).first() : await totalsQuery.first();
+        return json({
+          task: task || null,
+          totals: { attempts: totals?.total || 0, successes: totals?.successes || 0, failures: totals?.failures || 0 },
+          strategies: (statsResult.results || []).map(item => ({
+            strategy: item.strategy, attempts: item.attempts, successes: item.successes, failures: item.failures,
+            successRate: item.attempts ? Number((item.successes / item.attempts).toFixed(4)) : 0,
+            averageDurationMs: item.average_duration_ms === null ? null : Number(item.average_duration_ms.toFixed(2))
+          })),
+          recurringFailures: errorsResult.results || [],
+          history: historyResult.results || [],
+          recommendation: statsResult.results?.length ? {
+            strategy: statsResult.results[0].strategy,
+            basis: "Maior taxa observada de sucesso; amostras pequenas podem distorcer o resultado."
+          } : null,
+          learningMode: "Memória estatística descritiva; não treina nem altera o modelo."
+        });
+      }
+      if (url.pathname === "/api/learning/attempts" && request.method === "POST") {
+        const body = await request.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Corpo da tentativa inválido." }, 400);
+        }
+        const task = typeof body.task === "string" ? body.task.trim() : "";
+        const strategy = typeof body.strategy === "string" ? body.strategy.trim() : "";
+        const outcome = body.outcome;
+        if (!task || task.length > 160 || !strategy || strategy.length > 160) {
+          return json({ error: "task e strategy são obrigatórios e limitados a 160 caracteres." }, 400);
+        }
+        if (outcome !== "success" && outcome !== "failure") {
+          return json({ error: "outcome deve ser success ou failure." }, 400);
+        }
+        const errorCode = outcome === "failure" && typeof body.error_code === "string"
+          ? body.error_code.trim().slice(0, 80) || null : null;
+        const durationMs = body.duration_ms === undefined || body.duration_ms === null
+          ? null : body.duration_ms;
+        if (durationMs !== null && (!Number.isFinite(durationMs) || durationMs < 0 || durationMs > 86400000)) {
+          return json({ error: "duration_ms deve estar entre 0 e 86.400.000." }, 400);
+        }
+        const attempt = {
+          id: id(), task, strategy, outcome, error_code: errorCode,
+          duration_ms: durationMs, created_at: now()
+        };
+        await env.DB.prepare(
+          "INSERT INTO siel_learning_attempts (id,task,strategy,outcome,error_code,duration_ms,created_at) VALUES (?,?,?,?,?,?,?)"
+        ).bind(attempt.id, attempt.task, attempt.strategy, attempt.outcome, attempt.error_code, attempt.duration_ms, attempt.created_at).run();
+        await env.DB.prepare(
+          "DELETE FROM siel_learning_attempts WHERE id NOT IN " +
+          "(SELECT id FROM siel_learning_attempts ORDER BY created_at DESC LIMIT 500)"
+        ).run();
+        return json({ ...attempt, stored: true, retentionLimit: 500 }, 201);
+      }
       if (url.pathname === "/api/code/analyze" && request.method === "POST") {
         const body = await request.json();
         const source = typeof body.source === "string" ? body.source : "";
