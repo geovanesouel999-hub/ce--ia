@@ -2,16 +2,31 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile("SIEL/worker.js", "utf8");
-const encoded = Buffer.from(source).toString("base64");
+const pluginSource = await readFile("SIEL/plugins/registry.js", "utf8");
+const pluginModule = "data:text/javascript;base64," + Buffer.from(pluginSource).toString("base64");
+const executableSource = source.replace('from "./plugins/registry.js"', `from "${pluginModule}"`);
+const encoded = Buffer.from(executableSource).toString("base64");
 const { default: worker } = await import("data:text/javascript;base64," + encoded);
 
 const password = "FAKE_CI_PASSWORD_NOT_A_SECRET_123456";
 const sessionSecret = "FAKE_CI_SESSION_SECRET_NOT_A_SECRET_1234567890";
 const kv = new Map();
+const pluginStates = new Map();
 const env = {
   SIEL_PASSWORD: password,
   SIEL_SESSION_SECRET: sessionSecret,
   RATE_LIMITER: { async limit() { return { success: true }; } },
+  DB: {
+    prepare(sql) {
+      let values=[];
+      return {
+        bind(...args) { values=args; return this; },
+        async all() { return { results: [...pluginStates].map(([id,enabled])=>({id,enabled})) }; },
+        async first() { const [id]=values; return pluginStates.has(id)?{enabled:pluginStates.get(id)}:null; },
+        async run() { const [id,enabled]=values; pluginStates.set(id,enabled); return {success:true}; }
+      };
+    }
+  },
   SIEL_KV: {
     async get(key, type) {
       const value = kv.get(key);
@@ -89,6 +104,27 @@ const disconnect = await call("/api/device/disconnect", {
   method: "POST", authorization: deviceAuthorization, body: { deviceId }
 });
 check(disconnect.response.status === 200 && disconnect.data.status === "DISCONNECTED", "device disconnect accepts its Bearer token without a browser session");
+
+const pluginList = await call("/api/plugins", { cookie });
+check(pluginList.response.status === 200 && pluginList.data.length === 6, "authenticated plugin catalog lists six local plugins");
+const pluginRun = await call("/api/plugins/chart-analysis/run", {
+  method: "POST", cookie,
+  body: { candles: [{ open: 10, high: 12, low: 9, close: 10 }, { open: 10, high: 13, low: 10, close: 12 }] }
+});
+check(pluginRun.response.status === 200 && pluginRun.data.result.changePercent === 20, "chart plugin computes OHLCV change");
+const pluginToggle = await call("/api/plugins/chart-analysis/toggle", {
+  method: "POST", cookie, body: { enabled: false }
+});
+check(pluginToggle.response.status === 200 && pluginToggle.data.enabled === false, "plugin can be disabled persistently");
+const disabledPlugin = await call("/api/plugins/chart-analysis/run", {
+  method: "POST", cookie,
+  body: { candles: [{ open: 10, high: 12, low: 9, close: 10 }, { open: 10, high: 13, low: 10, close: 12 }] }
+});
+check(disabledPlugin.response.status === 403, "disabled plugin cannot execute");
+const reenablePlugin = await call("/api/plugins/chart-analysis/toggle", {
+  method: "POST", cookie, body: { enabled: true }
+});
+check(reenablePlugin.response.status === 200 && reenablePlugin.data.enabled === true, "plugin can be re-enabled");
 
 const csv = await call("/api/analyze/series", {
   method: "POST", cookie,
