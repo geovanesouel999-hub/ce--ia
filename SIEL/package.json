@@ -1,0 +1,12 @@
+{
+  "name": "siel-code-modules",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test modules/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
