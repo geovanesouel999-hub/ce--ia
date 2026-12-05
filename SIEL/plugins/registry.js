@@ -5,7 +5,8 @@ const plugins = [
   { id:"crypto-math", name:"Matemática cripto", version:"1.0.0", category:"cripto", description:"Calcula retorno, preço médio, exposição e resultado hipotético.", permissions:["local-computation"], input:"{ entry, current, quantity }" },
   { id:"automation-planner", name:"Planejador de automação", version:"1.0.0", category:"automacao", description:"Converte uma tarefa em etapas, validações e pontos de aprovação.", permissions:["local-computation"], input:"{ task: string }" },
   { id:"remote-security", name:"Segurança de controle remoto", version:"1.0.0", category:"controle-remoto", description:"Gera checklist de autorização e segurança para acesso remoto; não controla dispositivos.", permissions:["local-computation"], input:"{ target?: string }" },
-  { id:"memory-organizer", name:"Organizador de conhecimento", version:"1.0.0", category:"memoria", description:"Estrutura notas em tópicos, decisões e ações.", permissions:["local-computation"], input:"{ text: string }" }
+  { id:"memory-organizer", name:"Organizador de conhecimento", version:"1.0.0", category:"memoria", description:"Estrutura notas em tópicos, decisões e ações.", permissions:["local-computation"], input:"{ text: string }" },
+  { id:"plugin-studio", name:"Estúdio de plugins", version:"1.0.0", category:"desenvolvimento", description:"Transforma requisitos em uma especificação segura para revisão; não gera nem executa código.", permissions:["local-computation"], input:"{ name, category, description, capability, inputSchema }" }
 ];
 const clampText = (v, n=12000) => String(v ?? "").trim().slice(0,n);
 const num = (v, name) => { const n=Number(v); if(!Number.isFinite(n)) throw new Error(name+" precisa ser um número finito."); return n; };
@@ -52,6 +53,21 @@ export async function runPlugin(id, input={}) {
     case "remote-security": {
       const target=clampText(input.target,200)||"dispositivo autorizado";
       return {plugin:id,target,checklist:["Confirmar propriedade ou autorização explícita","Usar canal criptografado e autenticação forte","Limitar acesso ao mínimo necessário","Registrar sessões e comandos","Permitir revogação imediata","Não contornar bloqueios nem acessar terceiros"],capability:"Checklist apenas. Nenhuma conexão ou comando remoto é executado por este plugin."};
+    }
+    case "plugin-studio": {
+      const name=clampText(input.name,60);
+      const category=clampText(input.category,32);
+      const description=clampText(input.description,240);
+      const capability=clampText(input.capability,1000);
+      const inputSchema=clampText(input.inputSchema || "{}",1000);
+      const categories=["programacao","graficos","cripto","automacao","controle-remoto","memoria","pesquisa","desenvolvimento"];
+      if(!name || !description || !capability) throw new Error("Nome, descrição e capacidade desejada são obrigatórios.");
+      if(!categories.includes(category)) throw new Error("Categoria não permitida.");
+      let parsed;
+      try { parsed=JSON.parse(inputSchema); } catch { throw new Error("inputSchema deve ser JSON válido."); }
+      if(!parsed || typeof parsed!=="object" || Array.isArray(parsed)) throw new Error("inputSchema deve ser um objeto JSON.");
+      if(JSON.stringify(parsed).length>1000) throw new Error("Esquema excede 1000 caracteres.");
+      return {plugin:id,name,category,description,capability,inputSchema:parsed,permissions:["local-computation"],status:"draft",safety:"Especificação para revisão humana. Não contém código executável, não instala e não ativa plugins automaticamente."};
     }
     case "memory-organizer": {
       const value=clampText(input.text,8000);

@@ -34,3 +34,16 @@ CREATE TABLE IF NOT EXISTS siel_plugins (
   enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0,1)),
   updated_at TEXT NOT NULL
 );
+
+-- Especificações propostas pela SIEL; nunca são executadas automaticamente.
+CREATE TABLE IF NOT EXISTS siel_plugin_proposals (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  description TEXT NOT NULL,
+  capability TEXT NOT NULL,
+  input_schema TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','reviewed','rejected')),
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_siel_plugin_proposals_created ON siel_plugin_proposals(created_at);

@@ -125,6 +125,25 @@ export default {
         await env.DB.prepare("DELETE FROM siel_memories WHERE id=?").bind(url.pathname.split("/").pop()).run();
         return json({ deleted: true });
       }
+      if (url.pathname === "/api/plugin-proposals" && request.method === "GET") {
+        const { results = [] } = await env.DB.prepare("SELECT id,name,category,description,capability,input_schema,status,created_at FROM siel_plugin_proposals ORDER BY created_at DESC LIMIT 100").all();
+        return json(results.map(row => ({ ...row, input_schema: JSON.parse(row.input_schema) })));
+      }
+      if (url.pathname === "/api/plugin-proposals" && request.method === "POST") {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 8192) return json({ error: "Proposta excede 8 KiB." }, 413);
+        const state = await env.DB.prepare("SELECT enabled FROM siel_plugins WHERE id=?").bind("plugin-studio").first();
+        if (state && !state.enabled) return json({ error: "Estúdio de plugins desabilitado." }, 403);
+        const body = await request.json();
+        let proposal;
+        try { proposal = await runPlugin("plugin-studio", body); }
+        catch (error) { return json({ error: String(error.message || "Proposta inválida.") }, 400); }
+        const proposalId = id();
+        const timestamp = now();
+        await env.DB.prepare("INSERT INTO siel_plugin_proposals (id,name,category,description,capability,input_schema,status,created_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(proposalId, proposal.name, proposal.category, proposal.description, proposal.capability, JSON.stringify(proposal.inputSchema), "draft", timestamp).run();
+        return json({ id: proposalId, ...proposal, created_at: timestamp }, 201);
+      }
       if (url.pathname === "/api/plugins" && request.method === "GET") {
         const plugins = listPlugins();
         const { results = [] } = await env.DB.prepare("SELECT id,enabled FROM siel_plugins").all();

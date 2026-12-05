@@ -60,3 +60,23 @@ test("plugin desconhecido e entrada vazia são rejeitados", async () => {
   await assert.rejects(()=>runPlugin("missing",{}),/Plugin não encontrado/);
   await assert.rejects(()=>runPlugin("crypto-math",{entry:"x"}),/número finito/);
 });
+
+test("estúdio cria especificação sem código executável", async () => {
+  const result=await runPlugin("plugin-studio",{
+    name:"Leitor de documentação",
+    category:"pesquisa",
+    description:"Resume documentação técnica fornecida.",
+    capability:"Extrair tópicos e requisitos de texto.",
+    inputSchema:JSON.stringify({text:"string"})
+  });
+  assert.equal(result.status,"draft");
+  assert.deepEqual(result.permissions,["local-computation"]);
+  assert.match(result.safety,/Não contém código executável/);
+  assert.deepEqual(result.inputSchema,{text:"string"});
+});
+
+test("estúdio rejeita categoria e esquema inválidos", async () => {
+  const base={name:"Plugin",description:"Descrição",capability:"Capacidade"};
+  await assert.rejects(()=>runPlugin("plugin-studio",{...base,category:"shell"}),/Categoria não permitida/);
+  await assert.rejects(()=>runPlugin("plugin-studio",{...base,category:"pesquisa",inputSchema:"not-json"}),/JSON válido/);
+});
