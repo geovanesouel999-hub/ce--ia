@@ -17,3 +17,5 @@ A implantação automática de produção pela branch `main` deve permanecer des
 A prévia é criada a partir de branches/PRs. A publicação automática pela branch `main` está desativada para manter a produção existente intacta.
 
 Filtro de gatilho do Pages ampliado para que o Cloudflare gere a prévia da branch de trabalho.
+
+Watch path do Pages configurado conforme o padrão Cloudflare (`*`).
