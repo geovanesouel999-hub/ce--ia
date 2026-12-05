@@ -21,3 +21,6 @@ O Worker oferece `GET /api/code/lessons`, `POST /api/code/lessons` e `DELETE /ap
 
 ### Migração D1
 Antes de publicar o Worker atualizado, aplique a criação da tabela `siel_code_lessons` no D1 usando a migração correspondente de `schema.sql`. Esta alteração de código não executa a migração nem publica o Worker automaticamente. Faça backup do D1 antes da migração.
+
+### Exportação segura e contexto documental
+O `learning-export.js` exporta registros explícitos em texto, Markdown, JSON ou CSV, com campos permitidos, limites de tamanho, normalização de controles e neutralização de fórmulas em planilhas. O `document-learning-context.js` transforma texto/Markdown fornecido pelo usuário em referência limitada, preserva quebras de linha normalizadas e prefixa cada linha como dado não confiável. Nenhum dos módulos executa conteúdo, interpreta comandos ou persiste documentos. Testes cobrem injeção em CSV, caracteres de controle, bidi, quebras de linha e limites.
