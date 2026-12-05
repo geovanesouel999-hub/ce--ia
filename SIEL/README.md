@@ -87,3 +87,7 @@ O benchmark também isola exceções de uma implementação permitida e registra
 
 ## Runtime de plugins preservado
 O catálogo local de plugins permanece em `plugins/registry.js`, com allowlist explícita e sem execução dinâmica. As rotas autenticadas `GET /api/plugins`, `POST /api/plugins/:id/toggle`, `POST /api/plugins/:id/run` e `GET/POST /api/plugin-proposals` mantêm o catálogo e o Estúdio de Plugins. Propostas são metadados em estado `draft`; não são instaladas nem executadas automaticamente. As tabelas `siel_plugins` e `siel_plugin_proposals` permanecem no `schema.sql`.
+
+
+## Sistema de plugins
+O runtime modular está em `plugins/registry.js`. Ele oferece catálogo autenticado, ativação/desativação persistente no D1 e execução de seis plugins locais. Antes do primeiro uso, aplique também a migração `plugins/schema.sql` ao mesmo banco D1 (ou aplique a seção `siel_plugins` de `schema.sql`). Consulte `plugins/README.md` para rotas, entradas e limites de segurança. Os plugins atuais não executam comandos remotos, não acessam serviços externos e não baixam código.
