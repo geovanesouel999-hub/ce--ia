@@ -95,3 +95,11 @@ Os candles precisam ser fornecidos pelo chamador. O relatório é descritivo, n�
 
 ### Dados públicos e leitura automática do mercado
 `GET /api/market/scan?symbol=BTCUSDT&interval=1h&limit=200` consulta candles públicos da Binance Spot e calcula RSI, EMA, MACD, ATR e volume relativo. A rota exige sessão, aceita símbolos alfanuméricos, intervalos permitidos e até 1.000 candles, com timeout de 8 segundos. Não usa API key, não envia ordens e não acessa saldo. O último candle pode estar em formação; resultados são informativos, não recomendações.
+
+### Comparação de períodos e histórico
+- `GET /api/market/compare?symbol=BTCUSDT&intervals=15m,1h,4h,1d&limit=200` compara indicadores em até quatro períodos permitidos.
+- `GET /api/market/history?symbol=BTCUSDT&limit=50` consulta o histórico salvo (limite de retenção: 500 análises).
+- `GET /api/market/scan` grava automaticamente o resultado no histórico D1.
+- Aplicar a migração `migrations/0002_market_analysis.sql` ao banco D1 antes de publicar a versão que grava histórico. O arquivo `schema.sql` também contém a definição completa para instalações novas.
+
+Os endpoints são autenticados. A comparação faz chamadas públicas à Binance e pode falhar temporariamente por indisponibilidade ou limite da exchange. Nenhum endpoint envia ordens.
