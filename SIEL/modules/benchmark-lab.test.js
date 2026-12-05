@@ -36,3 +36,12 @@ test("limita algoritmo quadrático para evitar custo excessivo", () => {
   assert.equal(result.results[0].passed, false);
   assert.match(result.results[0].reason, /5.000/);
 });
+
+
+test("benchmark rejeita propriedades herdadas como implementações", () => {
+  for (const name of ["constructor", "toString", "__proto__"]) {
+    const result = benchmarkCandidates("sortNumbers", [{name}], {size:10,repetitions:1});
+    assert.equal(result.results[0].passed, false);
+    assert.match(result.results[0].reason, /não permitida/);
+  }
+});
