@@ -41,3 +41,7 @@ jobs:
         run: node .github/scripts/test-code-lab.mjs
       - name: Run Worker runtime tests with local mocks
         run: node SIEL/tests/worker.test.mjs
+      - name: Run plugin registry tests
+        run: node --test SIEL/plugins/registry.test.js
+      - name: Validate Wrangler bundle without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --config SIEL/wrangler.toml
