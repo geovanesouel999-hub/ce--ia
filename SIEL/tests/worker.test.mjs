@@ -64,6 +64,7 @@ const cookie = setCookie.split(";")[0];
 check(/^siel_session=\d+\.[a-f0-9]{64}$/.test(cookie), "session cookie is signed and structurally valid");
 
 const session = await call("/api/session", { cookie });
+console.log("DEBUG session", session.response.status, JSON.stringify(session.data), "KV", kv.size);
 check(session.response.status === 200 && session.data.authenticated === true, "session endpoint validates signed cookie");
 
 const deviceId = "123e4567-e89b-42d3-a456-426614174000";
