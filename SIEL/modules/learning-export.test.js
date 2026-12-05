@@ -31,5 +31,5 @@ test("rejeita formatos e limites desconhecidos", () => {
 test("limita quantidade de registros exportados", () => {
   const rows = Array.from({length:510}, (_,i) => ({task:String(i)}));
   const output = formatLearningExport(rows, {format:"csv"});
-  assert.equal(output.split("\\n").length, 501);
+  assert.equal(output.split("\n").length, 501);
 });
