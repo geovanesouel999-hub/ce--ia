@@ -66,7 +66,7 @@ test("injeta histórico persistido no contexto do chat como referência não con
     {task:"corrigir-parser",strategy:"regex",outcome:"failure",error_code:"BAD_INPUT"}
   ]});
   const response = await sendChat(env);
-  assert.equal(response.status,200);
+  assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
   const system = getMessages()[0].content;
   assert.match(system,/corrigir-parser/);
   assert.match(system,/tokenizacao/);
