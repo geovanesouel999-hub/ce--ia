@@ -1,4 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
+import { createCodeMaster } from "./modules/code-master.js";
+
+const codeMaster = createCodeMaster();
 const now = () => new Date().toISOString();
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
@@ -123,6 +126,23 @@ export default {
       if (url.pathname.startsWith("/api/memories/") && request.method === "DELETE") {
         await env.DB.prepare("DELETE FROM siel_memories WHERE id=?").bind(url.pathname.split("/").pop()).run();
         return json({ deleted: true });
+      }
+      if (url.pathname === "/api/code/analyze" && request.method === "POST") {
+        const body = await request.json();
+        const source = typeof body.source === "string" ? body.source : "";
+        const language = String(body.language || "javascript").toLowerCase();
+        const license = String(body.license || "NOASSERTION");
+        if (!source.trim()) return json({ error: "Informe o código-fonte para análise." }, 400);
+        if (source.length > 20000) return json({ error: "Código excede o limite de 20.000 caracteres." }, 413);
+        const supportedLanguages = new Set(["javascript", "typescript", "python", "java", "c", "cpp", "c++", "go", "rust", "ruby", "php", "html", "css"]);
+        if (!supportedLanguages.has(language)) return json({ error: "Linguagem não reconhecida para inspeção lexical." }, 400);
+        let chart = null;
+        if (body.chart !== undefined && body.chart !== null) {
+          if (!Array.isArray(body.chart) || body.chart.length > 500) return json({ error: "Gráfico deve conter até 500 pontos estruturados." }, 400);
+          chart = body.chart;
+        }
+        const report = codeMaster.analyze({ source, language, license, chart });
+        return json({ report, engine: "SIEL Code Master", execution: "disabled" });
       }
       if (url.pathname === "/api/chat" && request.method === "POST") {
         const body = await request.json();
