@@ -1,0 +1,80 @@
+name: Siel Worker — deploy manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirmar publicação do Worker siel-ai em produção"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siel-worker-production
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validar antes de publicar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar sintaxe e testes
+        run: |
+          node --check SIEL/worker.js
+          node --check SIEL/plugins/registry.js
+          node SIEL/tests/worker.test.mjs
+          node --test SIEL/plugins/registry.test.js
+      - name: Validar bundle Wrangler sem publicar
+        run: npx --yes wrangler@4 deploy --dry-run --config SIEL/wrangler.toml
+
+  deploy:
+    name: Publicar Worker siel-ai
+    needs: validate
+    if: ${{ inputs.confirm_production == true }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verificar credenciais do GitHub Actions
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_TOKEN" || { echo "::error::Cadastre CLOUDFLARE_API_TOKEN em Settings > Secrets and variables > Actions."; exit 1; }
+          test -n "$CF_ACCOUNT" || { echo "::error::Cadastre CLOUDFLARE_ACCOUNT_ID em Settings > Secrets and variables > Actions."; exit 1; }
+      - name: Publicar via Wrangler
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: SIEL
+          command: deploy
+      - name: Verificar saúde pública
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://siel-ai.geovanesouel999.workers.dev/health";
+          let response;
+          for (let attempt = 0; attempt < 6; attempt++) {
+            try {
+              response = await fetch(url, { cache: "no-store" });
+              if (response.ok) break;
+            } catch {}
+            await new Promise(resolve => setTimeout(resolve, 3000));
+          }
+          if (!response?.ok) throw new Error("Health check falhou após publicação.");
+          const data = await response.json();
+          if (data.service !== "siel" || data.status !== "ok") {
+            throw new Error("Resposta inesperada no health check.");
+          }
+          console.log("Health check aprovado:", data.status, data.model);
+          NODE
