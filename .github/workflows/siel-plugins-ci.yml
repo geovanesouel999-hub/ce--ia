@@ -1,0 +1,26 @@
+name: SIEL Plugin CI
+on:
+  pull_request:
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-plugins-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-plugins-ci.yml"
+permissions:
+  contents: read
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SIEL
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run check:plugins
+      - run: npm run test:plugins
