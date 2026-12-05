@@ -9,3 +9,15 @@ binding = "AI"
 binding = "DB"
 database_name = "omega-civ-intelligence"
 database_id = "31239d32-2120-4fb2-bccf-85d6fafa510a"
+
+[previews.ai]
+binding = "AI"
+
+[[previews.kv_namespaces]]
+binding = "SIEL_KV"
+id = "e9d5ca1093e3494fbc7602cdd53a0cfe"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "siel-preview-market-lab"
+database_id = "21b58b57-9824-45f3-9893-6c9ba053b580"
