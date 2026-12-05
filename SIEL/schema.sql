@@ -38,3 +38,18 @@ CREATE TABLE IF NOT EXISTS siel_code_lessons (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_siel_code_lessons_created ON siel_code_lessons(created_at);
+
+-- Histórico de tentativas da SIEL: dados objetivos, sem conteúdo de código executável.
+CREATE TABLE IF NOT EXISTS siel_learning_attempts (
+  id TEXT PRIMARY KEY,
+  task TEXT NOT NULL,
+  strategy TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK(outcome IN ('success','failure')),
+  error_code TEXT,
+  duration_ms REAL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_siel_learning_task_created
+  ON siel_learning_attempts(task, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_siel_learning_strategy_outcome
+  ON siel_learning_attempts(strategy, outcome);
