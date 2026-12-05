@@ -52,7 +52,9 @@ const checks = [
   ["login requires strong configured secrets", source.includes("SIEL_PASSWORD.length<16") && source.includes("SIEL_SESSION_SECRET.length<32")],
   ["login attempts use the Cloudflare rate limiter", source.includes("await limit(1)")],
   ["login page gates the private application", source.includes("id=\"authGate\"") && source.includes("id=\"sielApp\" style=\"display:none\"")],
-  ["API routes are blocked without a valid session", source.includes('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))')],
+  ["API routes are blocked without a valid session", source.includes('startsWith("/api/")&&!["/api/device/heartbeat","/api/device/status","/api/device/disconnect"].includes(u.pathname)&&!(await hasSession(req,env.SIEL_SESSION_SECRET))')],
+  ["device pairing remains behind the Siel session", source.indexOf('if(u.pathname==="/api/device/connect"') > source.indexOf('startsWith("/api/")&&!["/api/device/heartbeat","/api/device/status","/api/device/disconnect"].includes(u.pathname)')],
+  ["device heartbeat, status and disconnect verify Bearer tokens", ["/api/device/heartbeat","/api/device/status","/api/device/disconnect"].every(route => { const i=source.indexOf('if(u.pathname==="' + route + '"'); return i >= 0 && source.slice(i,i+1800).includes("Bearer ([a-f0-9]{64})"); })],
 ];
 
 for (const [label, passed] of checks) {
