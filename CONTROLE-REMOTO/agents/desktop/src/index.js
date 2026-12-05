@@ -1,9 +1,10 @@
 import readline from "node:readline";
+import os from "node:os";
 import { WebSocket } from "ws";
 import { mouse, keyboard, Button, Key, Point } from "@nut-tree-fork/nut-js";
 
 const RELAY_URL = process.env.GEON_RELAY_URL || "ws://127.0.0.1:8787/ws";
-const DEVICE_NAME = process.env.GEON_DEVICE_NAME || `${process.platform}-${process.hostname || "desktop"}`;
+const DEVICE_NAME = process.env.GEON_DEVICE_NAME || `${process.platform}-${os.hostname()}`;
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const ask = question => new Promise(resolve => rl.question(question, answer => resolve(answer.trim())));
 const ws = new WebSocket(RELAY_URL, { handshakeTimeout: 10_000 });
