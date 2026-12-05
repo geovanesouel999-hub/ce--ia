@@ -107,12 +107,12 @@ const disconnect = await call("/api/device/disconnect", {
 check(disconnect.response.status === 200 && disconnect.data.status === "DISCONNECTED", "device disconnect accepts its Bearer token without a browser session");
 
 const pluginList = await call("/api/plugins", { cookie });
-check(pluginList.response.status === 200 && pluginList.data.length === 7, "authenticated plugin catalog lists six local plugins");
+check(pluginList.response.status === 200 && pluginList.data.length === 7, "authenticated plugin catalog lists seven local plugins");
 const pluginRun = await call("/api/plugins/chart-analysis/run", {
   method: "POST", cookie,
   body: { candles: [{ open: 10, high: 12, low: 9, close: 10 }, { open: 10, high: 13, low: 10, close: 12 }] }
 });
-check(pluginRun.response.status === 200 && pluginRun.data.result.changePercent === 20, "chart plugin computes OHLCV change");
+check(pluginRun.response.status === 200 && Math.abs(pluginRun.data.result.changePercent - 20) < 1e-9, "chart plugin computes OHLCV change within floating-point tolerance");
 const proposal = await call("/api/plugin-proposals", {
   method: "POST", cookie,
   body: { name: "Leitor de documentação", category: "pesquisa", description: "Resume documentação técnica.", capability: "Extrair requisitos e tópicos.", inputSchema: JSON.stringify({ text: "string" }) }
