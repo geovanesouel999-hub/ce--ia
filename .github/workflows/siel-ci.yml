@@ -45,7 +45,5 @@ jobs:
         run: node --check SIEL/plugins/registry.js
       - name: Run plugin unit tests
         run: node --test SIEL/plugins/registry.test.js
-      - name: Run plugin registry tests
-        run: node --test SIEL/plugins/registry.test.js
       - name: Validate Wrangler bundle without deploying
         run: npx --yes wrangler@4.171.0 deploy --dry-run --config SIEL/wrangler.toml
