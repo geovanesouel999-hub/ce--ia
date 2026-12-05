@@ -3,7 +3,7 @@
 Aplicativo Android nativo em Kotlin, mínimo Android 9 (API 28), compile/target SDK 35.
 
 ## Construir
-Abra esta pasta no Android Studio (JDK 17 e Android SDK 35) e sincronize o Gradle. O app usa OkHttp WebSocket e não exige serviço externo pago.
+Abra esta pasta no Android Studio com JDK 17 e Android SDK 35. O app usa OkHttp WebSocket e não exige serviço externo pago.
 
 ## Configuração
 1. Publique o relay atrás de TLS e use uma URL `wss://host/ws`. O app rejeita `ws://` sem criptografia.
@@ -18,13 +18,15 @@ Abra esta pasta no Android Studio (JDK 17 e Android SDK 35) e sincronize o Gradl
 - Exibição de código temporário e solicitação de aprovação local.
 - Encerramento explícito da sessão.
 - Acessibilidade opcional configurada manualmente pelo Android.
-- Executor inicial limitado a inserção de texto no campo focado e gesto de toque central.
+- Inserção de texto no campo de entrada focado.
+- Toque esquerdo em coordenadas absolutas de pixels, dentro da tela.
 
-## Limitações conhecidas (não declarar como concluído)
-- O executor de toque ainda usa o centro da tela; coordenadas absolutas e movimento do ponteiro precisam de protocolo de dimensões/calibração.
-- Teclas, clipboard, captura de tela, áudio, transferência de arquivos e execução de shell não são implementados.
-- Esta versão mantém a conexão na Activity; fechar o app encerra a conexão. Não é um serviço de controle em segundo plano.
-- O agente precisa de build e teste em aparelho real antes de uso. Nenhum APK é fornecido neste commit.
+Para enviar um toque Android, o controlador deve fornecer `pointer.click` com `{ "button": "left", "x": 120, "y": 300 }`. As coordenadas são pixels da tela do dispositivo-alvo; valores fora da tela são recusados. O comando sem coordenadas continua aceito pelo relay para agentes desktop, mas é recusado pelo agente Android.
+
+## Limitações conhecidas
+- Movimento de ponteiro, teclas, clipboard, captura de tela, áudio e transferência de arquivos não implementados.
+- Esta versão mantém a conexão na Activity; fechar o app encerra a conexão.
+- O agente precisa de build e teste em aparelho real antes de uso. Nenhum APK foi validado nesta etapa.
 - Para produção: autenticação de dispositivo, proteção contra brute force e serviço foreground com notificação persistente ainda precisam ser implementados.
 
 ## Segurança
