@@ -56,8 +56,8 @@ export async function runPlugin(id, input={}) {
     case "memory-organizer": {
       const value=clampText(input.text,8000);
       if(!value) throw new Error("Informe as notas.");
-      const lines=value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
-      return {plugin:id,summary:lines.slice(0,20),lineCount:lines.length,actions:lines.filter(x=>/^(ação|fazer|pendente|todo)\\s*:/i.test(x)),decisions:lines.filter(x=>/^(decisão|decidido)\\s*:/i.test(x)),note:"Organização local do texto fornecido; nada é salvo automaticamente."};
+      const lines=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      return {plugin:id,summary:lines.slice(0,20),lineCount:lines.length,actions:lines.filter(x=>/^(ação|fazer|pendente|todo)\s*:/i.test(x)),decisions:lines.filter(x=>/^(decisão|decidido)\s*:/i.test(x)),note:"Organização local do texto fornecido; nada é salvo automaticamente."};
     }
     default: throw new Error("Plugin não encontrado.");
   }
