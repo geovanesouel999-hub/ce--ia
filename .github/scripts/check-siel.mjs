@@ -14,6 +14,11 @@ const checks = [
   ["proposal generation uses Workers AI binding", /env\.AI\.run\(MODEL/.test(source)],
   ["no automatic self-deployment endpoint", !/\/api\/evolution\/apply/.test(source)],
   ["no embedded account credentials", !/(?:api[_-]?token|secret[_-]?access[_-]?key)\s*[:=]\s*["'][^"']{12,}/i.test(source)],
+  ["login endpoint remains available", source.includes("/api/login")],
+  ["session verification endpoint remains available", source.includes("/api/session")],
+  ["session cookie validation remains implemented", source.includes("hasSession")],
+  ["private API routes require an authenticated session", source.includes("hasSession(request")],
+  ["logout endpoint remains available", source.includes("/api/logout")],
 ];
 
 for (const [label, passed] of checks) {
