@@ -1,3 +1,4 @@
+import { listPlugins, hasPlugin, runPlugin } from "./plugins/registry.js";
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 import { createCodeMaster } from "./modules/code-master.js";
 import { buildLearningContext } from "./modules/learning-context.js";
@@ -127,6 +128,57 @@ export default {
       if (url.pathname.startsWith("/api/memories/") && request.method === "DELETE") {
         await env.DB.prepare("DELETE FROM siel_memories WHERE id=?").bind(url.pathname.split("/").pop()).run();
         return json({ deleted: true });
+      }
+      if (url.pathname === "/api/plugin-proposals" && request.method === "GET") {
+        const { results = [] } = await env.DB.prepare("SELECT id,name,category,description,capability,input_schema,status,created_at FROM siel_plugin_proposals ORDER BY created_at DESC LIMIT 100").all();
+        return json(results.map(row => ({ ...row, input_schema: JSON.parse(row.input_schema) })));
+      }
+      if (url.pathname === "/api/plugin-proposals" && request.method === "POST") {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 8192) return json({ error: "Proposta excede 8 KiB." }, 413);
+        const state = await env.DB.prepare("SELECT enabled FROM siel_plugins WHERE id=?").bind("plugin-studio").first();
+        if (state && !state.enabled) return json({ error: "Estúdio de plugins desabilitado." }, 403);
+        const body = await request.json();
+        let proposal;
+        try { proposal = await runPlugin("plugin-studio", body); }
+        catch (error) { return json({ error: String(error.message || "Proposta inválida.") }, 400); }
+        const proposalId = id();
+        const timestamp = now();
+        await env.DB.prepare("INSERT INTO siel_plugin_proposals (id,name,category,description,capability,input_schema,status,created_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(proposalId, proposal.name, proposal.category, proposal.description, proposal.capability, JSON.stringify(proposal.inputSchema), "draft", timestamp).run();
+        return json({ id: proposalId, ...proposal, created_at: timestamp }, 201);
+      }
+      if (url.pathname === "/api/plugins" && request.method === "GET") {
+        const plugins = listPlugins();
+        const { results = [] } = await env.DB.prepare("SELECT id,enabled FROM siel_plugins").all();
+        const states = new Map(results.map(row => [row.id, Boolean(row.enabled)]));
+        return json(plugins.map(plugin => ({ ...plugin, enabled: states.has(plugin.id) ? states.get(plugin.id) : true })));
+      }
+      const pluginToggle = url.pathname.match(/^\/api\/plugins\/([a-z0-9-]+)\/toggle$/);
+      if (pluginToggle && request.method === "POST") {
+        const pluginId = pluginToggle[1];
+        if (!hasPlugin(pluginId)) return json({ error: "Plugin não encontrado." }, 404);
+        const body = await request.json();
+        if (typeof body.enabled !== "boolean") return json({ error: "Informe enabled como booleano." }, 400);
+        await env.DB.prepare("INSERT INTO siel_plugins (id,enabled,updated_at) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,updated_at=excluded.updated_at")
+          .bind(pluginId, body.enabled ? 1 : 0, now()).run();
+        return json({ id: pluginId, enabled: body.enabled });
+      }
+      const pluginRun = url.pathname.match(/^\/api\/plugins\/([a-z0-9-]+)\/run$/);
+      if (pluginRun && request.method === "POST") {
+        const pluginId = pluginRun[1];
+        if (!hasPlugin(pluginId)) return json({ error: "Plugin não encontrado." }, 404);
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 65536) return json({ error: "Entrada excede 64 KiB." }, 413);
+        const state = await env.DB.prepare("SELECT enabled FROM siel_plugins WHERE id=?").bind(pluginId).first();
+        if (state && !state.enabled) return json({ error: "Plugin desabilitado." }, 403);
+        const body = await request.json();
+        try {
+          const result = await runPlugin(pluginId, body);
+          return json({ ok: true, result });
+        } catch (error) {
+          return json({ error: String(error.message || "Entrada inválida.") }, 400);
+        }
       }
       if (url.pathname === "/api/code/lessons" && request.method === "GET") {
         const { results } = await env.DB.prepare("SELECT id,title,language,problem,solution,created_at FROM siel_code_lessons ORDER BY created_at DESC LIMIT 100").all();
