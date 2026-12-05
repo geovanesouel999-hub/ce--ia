@@ -32,4 +32,5 @@ limit = 30
 period = 60
 
 [secrets]
+# SECRET_PIN remains optional; configure it separately to enable the evolution proposal lab.
 required = ["SIEL_PASSWORD", "SIEL_SESSION_SECRET"]
