@@ -5,7 +5,7 @@ import { listPlugins, hasPlugin, runPlugin } from "./registry.js";
 test("catálogo contém seis plugins únicos", () => {
   const items=listPlugins();
   assert.equal(items.length,7);
-  assert.equal(new Set(items.map(x=>x.id)).size,6);
+  assert.equal(new Set(items.map(x=>x.id)).size,7);
   assert.equal(hasPlugin("code-review"),true);
   assert.equal(hasPlugin("unknown"),false);
 });
