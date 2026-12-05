@@ -20,3 +20,12 @@ binding = "AI"
 [[previews.kv_namespaces]]
 binding = "SIEL_KV"
 id = "e9d5ca1093e3494fbc7602cdd53a0cfe"
+
+# Rate limiting binding used by the Worker (30 requests per minute per IP).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "61003"
+
+[ratelimits.simple]
+limit = 30
+period = 60
