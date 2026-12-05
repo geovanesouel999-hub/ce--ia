@@ -51,7 +51,7 @@ console.log(report);
 O benchmark usa `node:perf_hooks`, portanto é exclusivo do ambiente local Node.js e não deve ser importado pelo Cloudflare Worker. Ele **não executa código arbitrário** nem recebe strings de código para avaliação. O limite geral é 50.000 itens; a alternativa quadrática `filter-indexof` é limitada a 5.000. Tempos são observações locais, não garantias de desempenho universal. Testes funcionais são mais importantes que pequenas diferenças de milissegundos.
 
 ### Registro de aprendizagem por resultados
-O `learning-ledger.js` registra tentativas com tarefa, estratégia, resultado, código de erro opcional e duração. Produz taxas observadas de sucesso, falhas recorrentes e uma recomendação baseada no histórico. O registro é limitado (500 entradas por padrão, configurável até 5.000) e fica **somente em memória no processo atual**; reiniciar o processo apaga o histórico. Não há persistência D1 nem integração automática com o chat nesta etapa.
+O `learning-ledger.js` oferece análise local em memória para testes. Para uso persistente, o Worker disponibiliza `POST /api/learning/attempts` e `GET /api/learning/attempts?task=...&limit=...`, ambas protegidas pela sessão. O POST valida tarefa, estratégia, resultado e duração; o D1 conserva no máximo as 500 tentativas mais recentes. O GET retorna totais, taxa de sucesso por estratégia, erros recorrentes, histórico e recomendação descritiva. A tabela `siel_learning_attempts` precisa ser criada aplicando `schema.sql` ao D1, após backup. O registro ainda é explícito: não captura automaticamente cada conversa nem treina o modelo.
 
 Exemplo:
 ```js
@@ -67,4 +67,4 @@ ledger.recordAttempt({
 console.log(ledger.summarize({ task: "corrigir-parser" }));
 ```
 
-A recomendação é descritiva, não uma garantia: amostras pequenas podem distorcer taxas. O módulo não executa código recebido, não altera arquivos e não treina o modelo. A persistência autenticada em D1 será uma etapa separada, com migração e testes próprios.
+A recomendação é descritiva, não uma garantia: amostras pequenas podem distorcer taxas. O módulo e os endpoints não executam código recebido, não alteram arquivos e não treinam o modelo. As novas rotas dependem da migração D1 e devem ser verificadas antes de qualquer publicação.
