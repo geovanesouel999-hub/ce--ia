@@ -11,3 +11,7 @@ Módulos ES2022 sem dependências externas e sem APIs pagas.
 
 ## Segurança
 Não usa eval, não executa código de terceiros, não instala pacotes e não aplica patches sem approved=true. Restrinja rootDir a uma cópia de trabalho e configure testes isolados antes de produção. Revise a licença de cada fonte.
+
+
+## Integração com o Worker
+A rota autenticada `POST /api/code/analyze` recebe `{ source, language, license, chart? }` e devolve o relatório do Code Master. Limite: 20.000 caracteres de código e até 500 pontos de gráfico. `chart` é uma lista de objetos `{ x, y }`. A rota apenas inspeciona texto/dados: não compila, não executa nem modifica o código enviado. Para licenças ausentes (`NOASSERTION`), o relatório exige revisão antes de reutilização.
