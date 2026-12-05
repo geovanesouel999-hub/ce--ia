@@ -4,7 +4,8 @@
   "type": "module",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test modules/*.test.js"
+    "check": "node --check worker.js && for f in modules/*.js; do node --check \"$f\"; done",
+    "test": "npm run check && node --test modules/*.test.js"
   },
   "engines": {
     "node": ">=20"
