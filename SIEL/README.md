@@ -68,3 +68,24 @@ console.log(ledger.summarize({ task: "corrigir-parser" }));
 ```
 
 A recomendação é descritiva, não uma garantia: amostras pequenas podem distorcer taxas. O módulo e os endpoints não executam código recebido, não alteram arquivos e não treinam o modelo. As novas rotas dependem da migração D1 e devem ser verificadas antes de qualquer publicação.
+
+
+## Análise técnica de cripto (OHLCV)
+O módulo `modules/technical-analysis.js` recebe candles estruturados com `open`, `high`, `low`, `close` e `volume`. Calcula RSI de Wilder, EMA rápida/lenta, MACD, ATR e volume relativo ao período anterior. Valida coerência OHLCV, limites de entrada e informa quando faltam dados. Não busca preços, não envia ordens e não transforma indicadores em recomendação financeira.
+
+Exemplo local:
+```js
+import { analyzeCandles } from "./modules/index.js";
+
+const report = analyzeCandles(candles, {
+  rsiPeriod: 14,
+  emaFast: 12,
+  emaSlow: 26,
+  macdSignal: 9,
+  atrPeriod: 14,
+  volumePeriod: 20
+});
+console.log(report.indicators);
+```
+
+Os candles precisam ser fornecidos pelo chamador. O relatório é descritivo, não considera taxas, slippage ou liquidez e não detecta lacunas temporais sem timestamps e intervalo esperado. Testes automatizados em `npm test`.
