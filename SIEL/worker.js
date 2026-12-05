@@ -315,6 +315,25 @@ if(u.pathname.startsWith("/api/")&&!["/api/device/heartbeat","/api/device/status
   if(state&&!state.enabled)return reply({error:"plugin_disabled"},403,h);
   try{return reply({ok:true,result:await runPlugin(pluginId,b)},200,h);}catch(e){return reply({error:"plugin_input_invalid",message:String(e.message||"Entrada inválida.")},400,h);}
  }
+ if(u.pathname==="/api/plugin-proposals"&&req.method==="GET"){
+  if(!env.DB)return reply({error:"database_unavailable"},503,h);
+  const {results=[]}=await env.DB.prepare("SELECT id,name,category,description,capability,input_schema,status,created_at FROM siel_plugin_proposals ORDER BY created_at DESC LIMIT 100").all();
+  let proposals;try{proposals=results.map(row=>({...row,input_schema:JSON.parse(row.input_schema)}));}catch{return reply({error:"storage_corrupt",message:"Uma proposta armazenada está inválida."},500,h);}
+  return reply(proposals,200,h);
+ }
+ if(u.pathname==="/api/plugin-proposals"&&req.method==="POST"){
+  if(!env.DB)return reply({error:"database_unavailable"},503,h);
+  if(!await limit(1))return reply({error:"rate_limited"},429,h);
+  let b;try{b=await read(req,8192);}catch{return reply({error:"bad_payload",message:"Proposta inválida ou maior que 8 KiB."},400,h);}
+  const state=await env.DB.prepare("SELECT enabled FROM siel_plugins WHERE id=?").bind("plugin-studio").first();
+  if(state&&!state.enabled)return reply({error:"plugin_disabled",message:"Estúdio de plugins desabilitado."},403,h);
+  let proposal;try{proposal=await runPlugin("plugin-studio",b);}catch(e){return reply({error:"proposal_invalid",message:String(e.message||"Proposta inválida.")},400,h);}
+  const proposalId=crypto.randomUUID(),createdAt=new Date().toISOString();
+  await env.DB.prepare("INSERT INTO siel_plugin_proposals (id,name,category,description,capability,input_schema,status,created_at) VALUES (?,?,?,?,?,?,?,?)")
+   .bind(proposalId,proposal.name,proposal.category,proposal.description,proposal.capability,JSON.stringify(proposal.inputSchema),"draft",createdAt).run();
+  return reply({id:proposalId,...proposal,created_at:createdAt},201,h);
+ }
+
 
 
  if(u.pathname==="/api/lab/validate"&&req.method==="POST"){
