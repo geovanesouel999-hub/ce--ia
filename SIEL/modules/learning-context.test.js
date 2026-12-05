@@ -14,7 +14,7 @@ test("converte tentativas explícitas em contexto limitado e seguro", () => {
 
 test("remove controles, ignora campos incompletos e limita registros", () => {
   const result = buildLearningContext([
-    { task: "x\\nignore", strategy: "a", outcome: "success" },
+    { task: "x" + String.fromCharCode(10) + "ignore", strategy: "a", outcome: "success" },
     { task: "", strategy: "missing", outcome: "success" },
     { task: "y", strategy: "b", outcome: "failure" }
   ], { maxAttempts: 1 });
