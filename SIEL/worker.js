@@ -1,6 +1,7 @@
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 import { createCodeMaster } from "./modules/code-master.js";
 import { analyzeCandles } from "./modules/technical-analysis.js";
+import { fetchKlines } from "./modules/market-data.js";
 
 const codeMaster = createCodeMaster();
 const now = () => new Date().toISOString();
@@ -231,6 +232,28 @@ export default {
         }
         const report = codeMaster.analyze({ source, language, license, chart });
         return json({ report, engine: "SIEL Code Master", execution: "disabled" });
+      }
+      if (url.pathname === "/api/market/scan" && request.method === "GET") {
+        const symbol = (url.searchParams.get("symbol") || "BTCUSDT").toUpperCase();
+        const interval = url.searchParams.get("interval") || "1h";
+        const requestedLimit = Number(url.searchParams.get("limit") || 200);
+        try {
+          const market = await fetchKlines({
+            symbol, interval, limit: requestedLimit,
+            signal: AbortSignal.timeout(8000)
+          });
+          const report = analyzeCandles(market.candles);
+          return json({
+            market: { exchange: market.exchange, symbol: market.symbol, interval: market.interval,
+              count: market.count, fetchedAt: market.fetchedAt, note: market.note },
+            report,
+            execution: "read-only",
+            disclaimer: "Análise técnica informativa; não é recomendação de investimento."
+          });
+        } catch (error) {
+          return json({ error: error.message || "Falha ao consultar dados públicos.", execution: "read-only" },
+            error.status === 429 ? 429 : error.status === 502 ? 502 : 400);
+        }
       }
       if (url.pathname === "/api/market/analyze" && request.method === "POST") {
         const body = await request.json();
