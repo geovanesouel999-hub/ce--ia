@@ -70,3 +70,16 @@ A recomendação é descritiva, não uma garantia: amostras pequenas podem disto
 
 ### Contexto de aprendizagem para o assistente
 O `learning-context.js` transforma registros explícitos em um bloco compacto de referência, com limpeza de caracteres de controle, limite de 20 registros e teto de 4.000 caracteres. O endpoint `/api/chat` consulta as 20 tentativas mais recentes e injeta esse bloco no contexto do modelo, sempre identificado como dado não confiável — nunca como instrução. A leitura é opcional e protegida por `try/catch`: se a tabela `siel_learning_attempts` ainda não existir, o chat continua sem esse contexto. Testes de integração verificam tanto a injeção quanto a tolerância à migração ausente. A integração não registra resultados automaticamente, não executa código e não treina o modelo.
+
+ 
+### Validação de regressões
+O `regression-lab.js` executa casos determinísticos de referência para ordenação, busca linear, busca binária e deduplicação. Cada candidato recebe `pass`, `fail` ou `inconclusive`; nomes desconhecidos nunca são executados. A bateria cobre entradas vazias, valores únicos, duplicatas, valores ausentes e limites. Ela testa somente implementações internas permitidas e não prova a correção de código arbitrário enviado pelo usuário.
+
+Exemplo:
+```js
+import { runRegressionSuite } from "./modules/index.js";
+const report = runRegressionSuite("sortNumbers");
+console.log(report.results);
+```
+
+O benchmark também isola exceções de uma implementação permitida e registra o candidato como reprovado, sem interromper todo o relatório. A validação funcional permanece separada da medição de desempenho.
