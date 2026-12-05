@@ -16,27 +16,25 @@ function makeEnv({ attempts = [], failLearningQuery = false } = {}) {
     SIEL_SESSION_SECRET: "test-session-secret-with-at-least-32-characters",
     DB: {
       prepare(sql) {
-        return {
-          bind() {
-            return {
-              async first() {
-                if (sql.includes("SELECT id,title FROM siel_conversations")) return {id:"conversation-1",title:"Teste"};
-                return null;
-              },
-              async all() {
-                if (sql.includes("SELECT role,content FROM siel_messages")) return {results:[]};
-                if (sql.includes("SELECT content FROM siel_memories")) return {results:[]};
-                if (sql.includes("SELECT title,language,problem,solution FROM siel_code_lessons")) return {results:[]};
-                if (sql.includes("FROM siel_learning_attempts")) {
-                  if (failLearningQuery) throw new Error("no such table: siel_learning_attempts");
-                  return {results:attempts};
-                }
-                return {results:[]};
-              },
-              async run() { return {success:true}; }
-            };
-          }
+        const statement = {
+          bind() { return statement; },
+          async first() {
+            if (sql.includes("SELECT id,title FROM siel_conversations")) return {id:"conversation-1",title:"Teste"};
+            return null;
+          },
+          async all() {
+            if (sql.includes("SELECT role,content FROM siel_messages")) return {results:[]};
+            if (sql.includes("SELECT content FROM siel_memories")) return {results:[]};
+            if (sql.includes("SELECT title,language,problem,solution FROM siel_code_lessons")) return {results:[]};
+            if (sql.includes("FROM siel_learning_attempts")) {
+              if (failLearningQuery) throw new Error("no such table: siel_learning_attempts");
+              return {results:attempts};
+            }
+            return {results:[]};
+          },
+          async run() { return {success:true}; }
         };
+        return statement;
       },
       async batch() { return {success:true}; }
     },
