@@ -152,34 +152,18 @@ export default {
         const task = (url.searchParams.get("task") || "").trim().slice(0, 160);
         const requestedLimit = Number(url.searchParams.get("limit") || 50);
         const limit = Number.isInteger(requestedLimit) ? Math.min(200, Math.max(1, requestedLimit)) : 50;
-        const filterSql = task ? " WHERE task=?" : "";
-        const historyQuery = env.DB.prepare(
-          "SELECT id,task,strategy,outcome,error_code,duration_ms,created_at FROM siel_learning_attempts" +
-          filterSql + " ORDER BY created_at DESC LIMIT ?"
-        );
         const historyResult = task
-          ? await historyQuery.bind(task, limit).all()
-          : await historyQuery.bind(limit).all();
-        const statsQuery = env.DB.prepare(
-          "SELECT strategy, COUNT(*) AS attempts, " +
-          "SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, " +
-          "SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures, " +
-          "AVG(duration_ms) AS average_duration_ms " +
-          "FROM siel_learning_attempts" + filterSql + " GROUP BY strategy ORDER BY successes * 1.0 / COUNT(*) DESC, attempts DESC"
-        );
-        const statsResult = task ? await statsQuery.bind(task).all() : await statsQuery.all();
-        const errorsQuery = env.DB.prepare(
-          "SELECT COALESCE(error_code,'erro_nao_classificado') AS error_code, COUNT(*) AS count " +
-          "FROM siel_learning_attempts WHERE outcome='failure'" +
-          (task ? " AND task=?" : "") +
-          " GROUP BY error_code ORDER BY count DESC LIMIT 20"
-        );
-        const errorsResult = task ? await errorsQuery.bind(task).all() : await errorsQuery.all();
-        const totalsQuery = env.DB.prepare(
-          "SELECT COUNT(*) AS total, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, " +
-          "SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures FROM siel_learning_attempts" + filterSql
-        );
-        const totals = task ? await totalsQuery.bind(task).first() : await totalsQuery.first();
+          ? await env.DB.prepare("SELECT id,task,strategy,outcome,error_code,duration_ms,created_at FROM siel_learning_attempts WHERE task=? ORDER BY created_at DESC LIMIT ?").bind(task, limit).all()
+          : await env.DB.prepare("SELECT id,task,strategy,outcome,error_code,duration_ms,created_at FROM siel_learning_attempts ORDER BY created_at DESC LIMIT ?").bind(limit).all();
+        const statsResult = task
+          ? await env.DB.prepare("SELECT strategy, COUNT(*) AS attempts, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures, AVG(duration_ms) AS average_duration_ms FROM siel_learning_attempts WHERE task=? GROUP BY strategy ORDER BY successes * 1.0 / COUNT(*) DESC, attempts DESC").bind(task).all()
+          : await env.DB.prepare("SELECT strategy, COUNT(*) AS attempts, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures, AVG(duration_ms) AS average_duration_ms FROM siel_learning_attempts GROUP BY strategy ORDER BY successes * 1.0 / COUNT(*) DESC, attempts DESC").all();
+        const errorsResult = task
+          ? await env.DB.prepare("SELECT COALESCE(error_code,'erro_nao_classificado') AS error_code, COUNT(*) AS count FROM siel_learning_attempts WHERE outcome='failure' AND task=? GROUP BY error_code ORDER BY count DESC LIMIT 20").bind(task).all()
+          : await env.DB.prepare("SELECT COALESCE(error_code,'erro_nao_classificado') AS error_code, COUNT(*) AS count FROM siel_learning_attempts WHERE outcome='failure' GROUP BY error_code ORDER BY count DESC LIMIT 20").all();
+        const totals = task
+          ? await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures FROM siel_learning_attempts WHERE task=?").bind(task).first()
+          : await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN outcome='success' THEN 1 ELSE 0 END) AS successes, SUM(CASE WHEN outcome='failure' THEN 1 ELSE 0 END) AS failures FROM siel_learning_attempts").first();
         return json({
           task: task || null,
           totals: { attempts: totals?.total || 0, successes: totals?.successes || 0, failures: totals?.failures || 0 },
