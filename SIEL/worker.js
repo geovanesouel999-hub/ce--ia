@@ -131,7 +131,7 @@ export default {
         const states = new Map(results.map(row => [row.id, Boolean(row.enabled)]));
         return json(plugins.map(plugin => ({ ...plugin, enabled: states.has(plugin.id) ? states.get(plugin.id) : true })));
       }
-      const pluginToggle = url.pathname.match(/^\\/api\\/plugins\\/([a-z0-9-]+)\\/toggle$/);
+      const pluginToggle = url.pathname.match(/^\/api\/plugins\/([a-z0-9-]+)\/toggle$/);
       if (pluginToggle && request.method === "POST") {
         const pluginId = pluginToggle[1];
         if (!hasPlugin(pluginId)) return json({ error: "Plugin não encontrado." }, 404);
@@ -141,7 +141,7 @@ export default {
           .bind(pluginId, body.enabled ? 1 : 0, now()).run();
         return json({ id: pluginId, enabled: body.enabled });
       }
-      const pluginRun = url.pathname.match(/^\\/api\\/plugins\\/([a-z0-9-]+)\\/run$/);
+      const pluginRun = url.pathname.match(/^\/api\/plugins\/([a-z0-9-]+)\/run$/);
       if (pluginRun && request.method === "POST") {
         const pluginId = pluginRun[1];
         if (!hasPlugin(pluginId)) return json({ error: "Plugin não encontrado." }, 404);
