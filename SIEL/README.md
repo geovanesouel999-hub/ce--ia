@@ -29,7 +29,6 @@ Depois de configurar autenticação:
 npx wrangler deploy
 ```
 
-
 ## Núcleos de engenharia de código
 Os módulos independentes de autodesenvolvimento controlado, análise lexical, governança de licenças, refatoração assistida e leitura de gráficos estão em [`modules/`](modules/). São JavaScript ES2022 sem dependências pagas. Execute os testes em `SIEL/` com `npm test`. A aplicação de alterações exige aprovação explícita, backup e validação; esses módulos ainda não estão conectados automaticamente às rotas do Worker.
 
@@ -68,3 +67,6 @@ console.log(ledger.summarize({ task: "corrigir-parser" }));
 ```
 
 A recomendação é descritiva, não uma garantia: amostras pequenas podem distorcer taxas. O módulo e os endpoints não executam código recebido, não alteram arquivos e não treinam o modelo. As novas rotas dependem da migração D1 e devem ser verificadas antes de qualquer publicação.
+
+### Contexto de aprendizagem para o assistente
+O novo `learning-context.js` transforma registros explícitos em um bloco compacto de referência, com limpeza de caracteres de controle, limite de 20 registros e teto de 4.000 caracteres. Ele marca os dados como não confiáveis e não os converte em instruções. A função está exportada em `modules/index.js`; a consulta do D1 e a injeção desse bloco no prompt do chat ainda precisam ser integradas ao Worker e testadas antes de uso em produção.
