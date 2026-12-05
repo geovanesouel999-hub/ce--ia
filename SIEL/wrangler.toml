@@ -1,6 +1,7 @@
 name = "siel-ai"
 main = "worker.js"
 compatibility_date = "2026-12-03"
+keep_vars = true
 
 [ai]
 binding = "AI"
@@ -29,3 +30,6 @@ namespace_id = "61003"
 [ratelimits.simple]
 limit = 30
 period = 60
+
+[secrets]
+required = ["SIEL_PASSWORD", "SIEL_SESSION_SECRET"]
