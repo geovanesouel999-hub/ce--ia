@@ -47,33 +47,6 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 403 });
     try {
-      if (url.pathname === "/api/login" && request.method === "POST") {
-        if (!env.SIEL_PASSWORD || env.SIEL_PASSWORD.length < 16 || !env.SIEL_SESSION_SECRET || env.SIEL_SESSION_SECRET.length < 32) return json({ error: "Configure SIEL_PASSWORD (mínimo 16 caracteres) e SIEL_SESSION_SECRET (mínimo 32 caracteres) nos Secrets do Worker." }, 503);
-        const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return json({ error: "Origem não permitida." }, 403);
-        const key = await ipKey(request);
-        const windowStart = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-        await env.DB.prepare("INSERT INTO siel_auth_attempts (ip_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(ip_hash) DO UPDATE SET attempts=CASE WHEN window_start < ? THEN 1 ELSE attempts+1 END, window_start=CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END")
-          .bind(key, now(), windowStart, windowStart).run();
-        const attempts = await env.DB.prepare("SELECT attempts FROM siel_auth_attempts WHERE ip_hash=?").bind(key).first();
-        if (attempts && attempts.attempts > 5) return json({ error: "Muitas tentativas. Aguarde 15 minutos." }, 429);
-        const body = await request.json();
-        const supplied = String(body.password || "");
-        const expectedDigest = await hmac(env.SIEL_PASSWORD, env.SIEL_SESSION_SECRET);
-        const suppliedDigest = await hmac(supplied, env.SIEL_SESSION_SECRET);
-        if (!safeBytesEqual(suppliedDigest, expectedDigest)) return json({ error: "Senha incorreta." }, 401);
-        await env.DB.prepare("DELETE FROM siel_auth_attempts WHERE ip_hash=?").bind(key).run();
-        return new Response(JSON.stringify({ authenticated: true }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": await sessionCookie(env.SIEL_SESSION_SECRET) } });
-      }
-      if (url.pathname === "/api/session" && request.method === "GET") {
-        return json({ authenticated: await hasSession(request, env.SIEL_SESSION_SECRET) });
-      }
-      if (url.pathname === "/api/logout" && request.method === "POST") {
-        return new Response(JSON.stringify({ authenticated: false }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "set-cookie": "siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" } });
-      }
-      if (url.pathname.startsWith("/api/") && !(await hasSession(request, env.SIEL_SESSION_SECRET))) {
-        return json({ error: "Acesso não autorizado. Entre na sua conta." }, 401);
-      }
       if (url.pathname.startsWith("/api/") && ["POST","DELETE","PUT","PATCH"].includes(request.method)) {
         const origin = request.headers.get("Origin");
         if (origin && origin !== url.origin) return json({ error: "Origem não permitida." }, 403);
