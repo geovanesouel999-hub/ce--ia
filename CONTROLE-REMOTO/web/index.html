@@ -16,7 +16,7 @@ main{background:#1a202b;border:1px solid #303b4c;border-radius:16px;padding:22px
 <button id="connect">Conectar</button><button id="stop" disabled>Encerrar</button>
 <p id="status">Desconectado.</p>
 <section id="controls" hidden>
-<h2>Mouse remoto</h2><div class="pad"><button data-move="0,-40">↑</button><button data-click="right">Clique direito</button><button data-move="0,40">↓</button><button data-move="-40,0">←</button><button data-click="left">Clique</button><button data-move="40,0">→</button></div>
+<h2>Mouse remoto</h2><p>Para Android, informe as coordenadas em pixels da tela-alvo. Deixe em branco para usar o clique na posição atual do mouse do desktop.</p><label>X <input id="clickX" type="number" min="0" max="100000" placeholder="x" style="width:90px"></label><label>Y <input id="clickY" type="number" min="0" max="100000" placeholder="y" style="width:90px"></label><div class="pad"><button data-move="0,-40">↑</button><button data-click="right">Clique direito</button><button data-move="0,40">↓</button><button data-move="-40,0">←</button><button data-click="left">Clique</button><button data-move="40,0">→</button></div>
 <h2>Teclado</h2><input id="key" maxlength="1" placeholder="Uma tecla"><button id="sendKey">Enviar tecla</button>
 <h2>Texto</h2><input id="text" maxlength="500" placeholder="Texto para inserir"><button id="sendText">Enviar texto</button>
 <p class="warn">Os comandos são enviados ao agente remoto; este protótipo não injeta entrada no sistema operacional.</p>
@@ -32,7 +32,7 @@ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==="pair.pending")status("A
 ws.onclose=()=>{ready=false;status("Conexão fechada.");};};
 $("stop").onclick=()=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"session.stop"}));ws?.close();};
 document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>{const [dx,dy]=b.dataset.move.split(",").map(Number);x+=dx;y+=dy;send({name:"pointer.move",data:{x,y,relative:true}});});
-document.querySelectorAll("[data-click]").forEach(b=>b.onclick=()=>send({name:"pointer.click",data:{button:b.dataset.click}}));
+document.querySelectorAll("[data-click]").forEach(b=>b.onclick=()=>{const xs=$("clickX").value,ys=$("clickY").value;const data={button:b.dataset.click};if(xs!==""&&ys!==""){data.x=Number(xs);data.y=Number(ys);}if((xs==="")!==(ys==="")){status("Informe X e Y juntos.");return;}send({name:"pointer.click",data});});
 $("sendKey").onclick=()=>send({name:"key.press",data:{key:$("key").value}});
 $("sendText").onclick=()=>send({name:"text.insert",data:{text:$("text").value}});
 </script></body></html>
