@@ -233,6 +233,41 @@ export default {
         const report = codeMaster.analyze({ source, language, license, chart });
         return json({ report, engine: "SIEL Code Master", execution: "disabled" });
       }
+      if (url.pathname === "/api/market/compare" && request.method === "GET") {
+        const symbol = (url.searchParams.get("symbol") || "BTCUSDT").toUpperCase();
+        const intervals = (url.searchParams.get("intervals") || "15m,1h,4h,1d").split(",");
+        const requestedLimit = Number(url.searchParams.get("limit") || 200);
+        const allowed = new Set(["15m","1h","4h","1d"]);
+        if (intervals.length < 1 || intervals.length > 4 ||
+            new Set(intervals).size !== intervals.length || intervals.some(value => !allowed.has(value))) {
+          return json({ error: "Use de 1 a 4 intervalos distintos entre 15m, 1h, 4h e 1d." }, 400);
+        }
+        try {
+          const comparisons = await Promise.all(intervals.map(async interval => {
+            const market = await fetchKlines({
+              symbol, interval, limit: requestedLimit,
+              signal: AbortSignal.timeout(8000)
+            });
+            const report = analyzeCandles(market.candles);
+            return { interval, close: report.latest.close, indicators: report.indicators,
+              candleCount: market.count, fetchedAt: market.fetchedAt };
+          }));
+          return json({ symbol, comparisons, execution: "read-only",
+            note: "Comparação descritiva entre períodos; não constitui sinal de compra ou venda." });
+        } catch (error) {
+          return json({ error: error.message || "Falha ao comparar períodos." },
+            error.status === 429 ? 429 : error.status === 502 ? 502 : 400);
+        }
+      }
+      if (url.pathname === "/api/market/history" && request.method === "GET") {
+        const symbol = (url.searchParams.get("symbol") || "").toUpperCase();
+        const requestedLimit = Number(url.searchParams.get("limit") || 50);
+        const limit = Number.isInteger(requestedLimit) ? Math.min(200, Math.max(1, requestedLimit)) : 50;
+        const rows = symbol
+          ? await env.DB.prepare("SELECT id,symbol,interval,candle_count,close,indicators_json,created_at FROM siel_market_analysis WHERE symbol=? ORDER BY created_at DESC LIMIT ?").bind(symbol,limit).all()
+          : await env.DB.prepare("SELECT id,symbol,interval,candle_count,close,indicators_json,created_at FROM siel_market_analysis ORDER BY created_at DESC LIMIT ?").bind(limit).all();
+        return json((rows.results || []).map(row => ({ ...row, indicators: JSON.parse(row.indicators_json), indicators_json: undefined })));
+      }
       if (url.pathname === "/api/market/scan" && request.method === "GET") {
         const symbol = (url.searchParams.get("symbol") || "BTCUSDT").toUpperCase();
         const interval = url.searchParams.get("interval") || "1h";
@@ -243,10 +278,18 @@ export default {
             signal: AbortSignal.timeout(8000)
           });
           const report = analyzeCandles(market.candles);
+          const analysis = {
+            id: id(), symbol: market.symbol, interval: market.interval,
+            candle_count: market.count, close: report.latest.close,
+            indicators_json: JSON.stringify(report.indicators), created_at: now()
+          };
+          await env.DB.prepare("INSERT INTO siel_market_analysis (id,symbol,interval,candle_count,close,indicators_json,created_at) VALUES (?,?,?,?,?,?,?)")
+            .bind(analysis.id,analysis.symbol,analysis.interval,analysis.candle_count,analysis.close,analysis.indicators_json,analysis.created_at).run();
+          await env.DB.prepare("DELETE FROM siel_market_analysis WHERE id NOT IN (SELECT id FROM siel_market_analysis ORDER BY created_at DESC LIMIT 500)").run();
           return json({
             market: { exchange: market.exchange, symbol: market.symbol, interval: market.interval,
               count: market.count, fetchedAt: market.fetchedAt, note: market.note },
-            report,
+            report, analysisId: analysis.id, historyStored: true,
             execution: "read-only",
             disclaimer: "Análise técnica informativa; não é recomendação de investimento."
           });
