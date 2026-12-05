@@ -3,38 +3,45 @@
 Módulo independente do GEON para controlar dispositivos próprios/autorizados a partir de PC ou Android.
 
 ## Estado desta entrega
-- Relay WebSocket com pareamento por código temporário.
-- Sessões com um controlador e um dispositivo-alvo.
-- Validação de mensagens, limites de tamanho e allowlist de comandos.
-- Interface web mínima para conectar e enviar comandos de ponteiro/teclado.
-- Contrato documentado para agentes nativos Android e Windows/Linux/macOS.
+- Relay WebSocket com pareamento de uso único por código temporário.
+- Aprovação obrigatória no dispositivo-alvo antes de liberar comandos.
+- Sessão exclusiva por dispositivo; encerramento por qualquer participante.
+- Validação de comandos por tipo, limites de coordenadas/texto e allowlist de teclas.
+- Limite de 60 mensagens por conexão a cada 10 segundos.
+- Health check HTTP em `/health`; WebSocket em `/ws`.
+- Testes automatizados do protocolo e workflow GitHub Actions.
 
-**Importante:** o relay transporta comandos; ele não injeta teclado/mouse no sistema operacional nem captura a tela sozinho. Isso exige um agente nativo com permissões explícitas e implementação específica por plataforma. Nada é instalado ou executado ocultamente.
+**Limitação importante:** o relay apenas transporta comandos. Ele não injeta teclado/mouse no sistema operacional, não captura tela e não transfere arquivos sozinho. Isso exige agentes nativos Android e desktop, permissões explícitas e implementação específica por plataforma. Não há acesso oculto.
 
-## Requisitos
+## Requisitos e execução
 Node.js 20 ou superior.
 
-## Executar
 ```bash
 cd CONTROLE-REMOTO
 npm install
+npm test
 npm start
 ```
-Por padrão escuta em 127.0.0.1:8787. Para acesso na rede local, configure HOST=0.0.0.0 e use TLS/reverse proxy antes de expor à internet.
+
+Por padrão, o servidor escuta em `127.0.0.1:8787`. O health check fica em `http://127.0.0.1:8787/health`. Para rede local, configure `HOST=0.0.0.0`; antes de expor à internet, use WSS/TLS, autenticação forte e firewall.
 
 ## Fluxo
-1. Inicie o servidor.
-2. O dispositivo-alvo abre conexão com role=device e solicita um código.
-3. O controlador conecta com role=controller e informa o código.
-4. O dispositivo-alvo confirma fisicamente a sessão.
-5. Os comandos permitidos são retransmitidos até o alvo encerrar a sessão.
+1. O agente do dispositivo-alvo conecta e envia `device.register`.
+2. O relay devolve um código de pareamento de seis dígitos, válido por 120 segundos.
+3. O controlador envia `controller.pair` com o código.
+4. O dispositivo-alvo mostra a solicitação e exige aprovação local.
+5. O relay encaminha somente comandos válidos da allowlist.
+6. Qualquer participante pode encerrar a sessão; uma queda exige novo pareamento.
 
 ## Segurança
-- Código de pareamento de uso único, expira em 120 segundos.
-- Confirmação local obrigatória no dispositivo-alvo.
-- Limite de payload e rate limit básico.
-- Não encaminhe o servidor pela internet sem HTTPS/WSS, autenticação forte e firewall.
-- Não use para acessar dispositivos de terceiros sem autorização.
+- O código é de uso único e expira em 120 segundos.
+- Apenas um controlador pode ocupar o dispositivo em cada sessão.
+- Limite de 60 mensagens por conexão em janela de 10 segundos.
+- Payload WebSocket máximo de 16 KiB.
+- Captura de tela e área de transferência exigem sinal explícito de consentimento no comando e confirmação nativa pelo agente.
+- O relay não aceita execução de shell ou comandos arbitrários.
+- O agente deve validar novamente todos os dados e exibir indicador persistente de sessão.
+- Não exponha o serviço publicamente sem WSS/TLS, autenticação por dispositivo, proteção contra brute force e firewall.
 
 ## Próximas integrações
-Implementar os adaptadores nativos em `agents/android` e `agents/desktop`. Android requer serviço em primeiro plano, consentimento do usuário e APIs oficiais de acessibilidade/captura de tela. Desktop requer agente instalado e consentimento local.
+Implementar agentes nativos em `agents/android` e `agents/desktop`. Android requer serviço em primeiro plano, consentimento do usuário e APIs oficiais de acessibilidade/MediaProjection. Desktop requer agente instalado e consentimento local.
