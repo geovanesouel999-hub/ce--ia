@@ -25,7 +25,7 @@ class RelayClient(
                 webSocket.send(JSONObject().put("type", "device.register").put("deviceName", deviceName.take(60)).toString())
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
-                try { onMessage(JSONObject(text)) } catch (_: Exception) { onState("Mensagem inválida recebida.") }
+                try { this@RelayClient.onMessage(JSONObject(text)) } catch (_: Exception) { onState("Mensagem inválida recebida.") }
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 onState("Falha na conexão: ${t.message ?: "erro de rede"}")
