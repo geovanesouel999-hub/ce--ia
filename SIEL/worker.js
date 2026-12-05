@@ -257,7 +257,8 @@ function validateCodeSnippet(language, source) {
  const code=String(source||"");
  if(!["javascript","json","html","css"].includes(language))throw Error("Linguagem não suportada.");
  if(!code.trim())throw Error("O código está vazio.");
- if(code.length>20000)throw Error("O código excede 20 KB.");
+ const byteLength=new TextEncoder().encode(code).length;
+ if(byteLength>20000)throw Error("O código excede 20 KB.");
  if(/\u0000/.test(code))throw Error("O código contém caractere nulo.");
  const findings=[];
  const rules=[
@@ -271,7 +272,7 @@ function validateCodeSnippet(language, source) {
  if(language==="json"){try{JSON.parse(code);}catch(e){findings.push({severity:"error",message:"JSON inválido: "+String(e.message||e).slice(0,180)});}}
  if(language==="html"&&/<\s*script\b/i.test(code))findings.push({severity:"warning",message:"HTML contém script incorporado; revise manualmente antes de integrar."});
  if((language==="javascript"||language==="css"||language==="html")&&code.length>12000)findings.push({severity:"warning",message:"Trecho longo: revise em partes menores."});
- return {language,bytes:new TextEncoder().encode(code).length,accepted:!findings.some(x=>x.severity==="error"),execution:"not_executed",syntax:language==="json"?"parsed":"not_checked",findings,summary:language==="json"&&!findings.some(x=>x.severity==="error")?"JSON parseado com sucesso.":"Pré-verificação de segurança concluída; não é validação sintática completa."};
+ return {language,bytes:byteLength,accepted:!findings.some(x=>x.severity==="error"),execution:"not_executed",syntax:language==="json"?"parsed":"not_checked",findings,summary:language==="json"&&!findings.some(x=>x.severity==="error")?"JSON parseado com sucesso.":"Pré-verificação de segurança concluída; não é validação sintática completa."};
 }
 
 export default {async fetch(req,env){
