@@ -32,3 +32,20 @@ npx wrangler deploy
 
 ## Núcleos de engenharia de código
 Os módulos independentes de autodesenvolvimento controlado, análise lexical, governança de licenças, refatoração assistida e leitura de gráficos estão em [`modules/`](modules/). São JavaScript ES2022 sem dependências pagas. Execute os testes em `SIEL/` com `npm test`. A aplicação de alterações exige aprovação explícita, backup e validação; esses módulos ainda não estão conectados automaticamente às rotas do Worker.
+
+### Laboratório de soluções e benchmark local
+O `solution-lab.js` fornece candidatos de referência para ordenação, busca linear/binária e deduplicação. O `benchmark-lab.js` mede apenas implementações internas explicitamente permitidas, compara cada resultado com uma referência e informa mediana e amostras de tempo.
+
+Exemplo local, dentro de `SIEL/`:
+```js
+import { generateCandidates, benchmarkCandidates } from "./modules/index.js";
+
+const candidates = generateCandidates("sortNumbers");
+const report = benchmarkCandidates("sortNumbers", candidates, {
+  size: 1000,
+  repetitions: 5
+});
+console.log(report);
+```
+
+O benchmark usa `node:perf_hooks`, portanto é exclusivo do ambiente local Node.js e não deve ser importado pelo Cloudflare Worker. Ele **não executa código arbitrário** nem recebe strings de código para avaliação. O limite geral é 50.000 itens; a alternativa quadrática `filter-indexof` é limitada a 5.000. Tempos são observações locais, não garantias de desempenho universal. Testes funcionais são mais importantes que pequenas diferenças de milissegundos.
