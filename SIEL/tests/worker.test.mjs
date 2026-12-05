@@ -12,6 +12,7 @@ const password = "FAKE_CI_PASSWORD_NOT_A_SECRET_123456";
 const sessionSecret = "FAKE_CI_SESSION_SECRET_NOT_A_SECRET_1234567890";
 const kv = new Map();
 const pluginStates = new Map();
+const pluginProposals = new Map();
 const env = {
   SIEL_PASSWORD: password,
   SIEL_SESSION_SECRET: sessionSecret,
@@ -21,9 +22,9 @@ const env = {
       let values=[];
       return {
         bind(...args) { values=args; return this; },
-        async all() { return { results: [...pluginStates].map(([id,enabled])=>({id,enabled})) }; },
+        async all() { return { results: sql.includes("siel_plugin_proposals") ? [...pluginProposals.values()] : [...pluginStates].map(([id,enabled])=>({id,enabled})) }; },
         async first() { const [id]=values; return pluginStates.has(id)?{enabled:pluginStates.get(id)}:null; },
-        async run() { const [id,enabled]=values; pluginStates.set(id,enabled); return {success:true}; }
+        async run() { if(sql.includes("INSERT INTO siel_plugin_proposals")) { const [id,name,category,description,capability,input_schema,status,created_at]=values; pluginProposals.set(id,{id,name,category,description,capability,input_schema,status,created_at}); } else { const [id,enabled]=values; pluginStates.set(id,enabled); } return {success:true}; }
       };
     }
   },
@@ -106,12 +107,20 @@ const disconnect = await call("/api/device/disconnect", {
 check(disconnect.response.status === 200 && disconnect.data.status === "DISCONNECTED", "device disconnect accepts its Bearer token without a browser session");
 
 const pluginList = await call("/api/plugins", { cookie });
-check(pluginList.response.status === 200 && pluginList.data.length === 6, "authenticated plugin catalog lists six local plugins");
+check(pluginList.response.status === 200 && pluginList.data.length === 7, "authenticated plugin catalog lists six local plugins");
 const pluginRun = await call("/api/plugins/chart-analysis/run", {
   method: "POST", cookie,
   body: { candles: [{ open: 10, high: 12, low: 9, close: 10 }, { open: 10, high: 13, low: 10, close: 12 }] }
 });
 check(pluginRun.response.status === 200 && pluginRun.data.result.changePercent === 20, "chart plugin computes OHLCV change");
+const proposal = await call("/api/plugin-proposals", {
+  method: "POST", cookie,
+  body: { name: "Leitor de documentação", category: "pesquisa", description: "Resume documentação técnica.", capability: "Extrair requisitos e tópicos.", inputSchema: JSON.stringify({ text: "string" }) }
+});
+check(proposal.response.status === 201 && proposal.data.status === "draft", "plugin studio stores a non-executable draft proposal");
+const proposalList = await call("/api/plugin-proposals", { cookie });
+check(proposalList.response.status === 200 && proposalList.data.length === 1 && proposalList.data[0].input_schema.text === "string", "plugin proposal list returns validated schema");
+
 const pluginToggle = await call("/api/plugins/chart-analysis/toggle", {
   method: "POST", cookie, body: { enabled: false }
 });
