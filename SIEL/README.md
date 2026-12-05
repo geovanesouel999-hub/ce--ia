@@ -89,3 +89,6 @@ console.log(report.indicators);
 ```
 
 Os candles precisam ser fornecidos pelo chamador. O relatório é descritivo, não considera taxas, slippage ou liquidez e não detecta lacunas temporais sem timestamps e intervalo esperado. Testes automatizados em `npm test`.
+
+### Endpoint autenticado de análise de mercado
+`POST /api/market/analyze` recebe `{ "candles": [{ "open": 1, "high": 2, "low": 0.9, "close": 1.5, "volume": 100 }], "options": {} }` e retorna RSI, EMA, MACD, ATR e volume relativo. Exige sessão válida, aceita até 5.000 candles, valida OHLCV e é somente leitura. Não consulta exchange, não envia ordens e não gera recomendação de compra ou venda. Para volume relativo, exige o período-base completo.
