@@ -20,7 +20,7 @@ test("análise de candles calcula variação e médias", async () => {
     {open:10,high:12,low:9,close:10},
     {open:10,high:13,low:10,close:12}
   ]});
-  assert.equal(result.changePercent,20);
+  assert.ok(Math.abs(result.changePercent-20)<1e-9);
   assert.equal(result.sma20,11);
 });
 
