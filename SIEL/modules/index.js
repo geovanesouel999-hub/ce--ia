@@ -7,3 +7,4 @@ export {createPatchProposal,applyApprovedProposal} from "./self-development.js";
 export {generateCandidates,compareCandidates} from "./solution-lab.js";
 export {benchmarkCandidates} from "./benchmark-lab.js";
 export {createLearningLedger} from "./learning-ledger.js";
+export {buildLearningContext} from "./learning-context.js";
