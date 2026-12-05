@@ -21,6 +21,7 @@ const checks = [
   ["CSV analyzer calls the authenticated same-origin endpoint", source.includes('fetch("/api/analyze/series"') && source.includes('credentials:"same-origin"')],
   ["CSV results are rendered using text nodes, not injected HTML", source.includes("function renderCSV(data)") && source.includes("textContent=String(text)") && !source.includes("innerHTML=data.analysis")],
   ["CSV result chart is rendered locally without external libraries", source.includes("document.createElement(\"canvas\")") && source.includes("getContext(\"2d\")")],
+  ["CSV analysis returns numeric points for local chart rendering", source.includes("values:col.values") && source.includes("const values=series.values||[]")],
   ["CSV endpoint does not call paid providers", !/api\/analyze\/series[\s\S]{0,1800}(?:OPENAI_API_KEY|GEMINI_API_KEY|SEARCH_API_KEY)/.test(source)],
   ["proposal endpoint exists", /\/api\/evolution\/propose/.test(source)],
   ["proposal requires configured PIN", /!env\.SECRET_PIN/.test(source)],
