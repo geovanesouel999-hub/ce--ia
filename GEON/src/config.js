@@ -27,5 +27,6 @@ export const config = Object.freeze({
   tavilyApiKey: process.env.TAVILY_API_KEY || "",
   databaseUrl: process.env.DATABASE_URL || "",
   databaseSsl: process.env.DATABASE_SSL === "true",
+  databaseSslCa: process.env.DATABASE_SSL_CA || "",
   trustProxy: process.env.TRUST_PROXY === "1"
 });
