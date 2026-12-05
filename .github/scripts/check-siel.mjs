@@ -27,7 +27,7 @@ const checks = [
   ["code lab UI calls the authenticated endpoint", source.includes('fetch("/api/lab/validate"') && source.includes('credentials:"same-origin"')],
   ["code lab renders findings without HTML injection", source.includes('root.append(list)') && source.includes('item.textContent=')],
   ["code lab endpoint is authenticated", source.includes('/api/lab/validate') && source.indexOf('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))') < source.indexOf('u.pathname==="/api/lab/validate"')],
-  ["code lab enforces the four supported languages", source.includes('["javascript","json","html","css"]')],
+  ["code lab enforces the four supported languages", source.includes('["javascript","json","html","css"]') && source.includes("if(byteLength>20000)")],
   ["code lab rejects empty snippets", source.includes("if(!code.trim())throw Error(") && source.includes("O código está vazio.")],
   ["code lab enforces the 20 KB UTF-8 byte limit", source.includes("const byteLength=new TextEncoder().encode(code).length") && source.includes("if(byteLength>20000)") && source.includes("bytes:byteLength")],
   ["code lab blocks dynamic execution primitives", source.includes("eval") && source.includes("Function") && source.includes("WebAssembly") && source.includes("import")],
