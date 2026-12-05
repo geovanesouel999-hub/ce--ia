@@ -11,14 +11,26 @@ const ws = new WebSocket(RELAY_URL, { handshakeTimeout: 10_000 });
 let approved = false;
 let closing = false;
 
-const KEY_MAP = {
-  Backspace: Key.Backspace, Tab: Key.Tab, Enter: Key.Enter, Escape: Key.Escape,
-  ArrowUp: Key.Up, ArrowDown: Key.Down, ArrowLeft: Key.Left, ArrowRight: Key.Right,
-  Home: Key.Home, End: Key.End, PageUp: Key.PageUp, PageDown: Key.PageDown,
-  Delete: Key.Delete, " ": Key.Space
-};
-for (const ch of "abcdefghijklmnopqrstuvwxyz") KEY_MAP[ch] = Key[ch.toUpperCase()];
-for (const ch of "0123456789") KEY_MAP[ch] = Key[ch];
+const KEY_MAP = {};
+function addKey(label, value) {
+  if (value !== undefined && value !== null) KEY_MAP[label] = value;
+}
+addKey("Backspace", Key.Backspace);
+addKey("Tab", Key.Tab);
+addKey("Enter", Key.Enter);
+addKey("Escape", Key.Escape);
+addKey("ArrowUp", Key.Up ?? Key.ArrowUp);
+addKey("ArrowDown", Key.Down ?? Key.ArrowDown);
+addKey("ArrowLeft", Key.Left ?? Key.ArrowLeft);
+addKey("ArrowRight", Key.Right ?? Key.ArrowRight);
+addKey("Home", Key.Home);
+addKey("End", Key.End);
+addKey("PageUp", Key.PageUp);
+addKey("PageDown", Key.PageDown);
+addKey("Delete", Key.Delete);
+addKey(" ", Key.Space);
+for (const ch of "abcdefghijklmnopqrstuvwxyz") addKey(ch, Key[ch.toUpperCase()]);
+for (const ch of "0123456789") addKey(ch, Key[`Num${ch}`] ?? Key[ch]);
 
 function send(data) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(data));
