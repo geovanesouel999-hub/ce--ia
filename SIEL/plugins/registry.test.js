@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { listPlugins, hasPlugin, runPlugin } from "./registry.js";
 
-test("catálogo contém seis plugins únicos", () => {
+test("catálogo contém sete plugins únicos", () => {
   const items=listPlugins();
   assert.equal(items.length,7);
   assert.equal(new Set(items.map(x=>x.id)).size,7);
