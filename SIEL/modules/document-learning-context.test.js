@@ -21,6 +21,12 @@ test("respeita limites de tamanho e linhas", () => {
   assert.throws(() => buildDocumentLearningContext("x", {maxChars:6001}), /maxChars/);
 });
 
+test("preserva parte útil de documento com uma linha maior que o limite", () => {
+  const output = buildDocumentLearningContext("A".repeat(1000), {maxChars:200});
+  assert.ok(output.length <= 200);
+  assert.match(output, /DOC \\| A+/);
+});
+
 test("rejeita tipos que não sejam texto", () => {
   assert.throws(() => buildDocumentLearningContext({text:"x"}), /texto/);
 });
