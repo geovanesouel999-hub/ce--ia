@@ -103,3 +103,24 @@ Os candles precisam ser fornecidos pelo chamador. O relatório é descritivo, n�
 - Aplicar a migração `migrations/0002_market_analysis.sql` ao banco D1 antes de publicar a versão que grava histórico. O arquivo `schema.sql` também contém a definição completa para instalações novas.
 
 Os endpoints são autenticados. A comparação faz chamadas públicas à Binance e pode falhar temporariamente por indisponibilidade ou limite da exchange. Nenhum endpoint envia ordens.
+
+
+## Backtesting histórico com controle de risco
+O módulo `modules/backtest.js` implementa backtest determinístico de cruzamento de EMA (somente posição comprada), com sinal calculado no fechamento e execução simulada na abertura do candle seguinte. Permite configurar capital inicial, tamanho máximo da posição, taxas em basis points e slippage. Retorna patrimônio, retorno total, comparação buy-and-hold, drawdown máximo, operações, taxa de acerto, fator de lucro e custos.
+
+Exemplo local:
+```js
+import { backtestEmaCross } from "./modules/index.js";
+
+const report = backtestEmaCross(candles, {
+  fastPeriod: 12,
+  slowPeriod: 26,
+  initialCapital: 10000,
+  feeBps: 10,
+  slippageBps: 5,
+  positionFraction: 1
+});
+console.log(report.summary);
+```
+
+A rota autenticada `POST /api/market/backtest` recebe `{ "candles": [...], "options": {} }` e executa a mesma simulação sem persistir dados. Não acessa saldo, não envia ordens e não conecta a corretoras para negociação. O resultado é hipotético e não prevê desempenho futuro; spread, liquidez, latência e impacto de mercado não são modelados. Use candles históricos completos e inclua custos realistas. Os testes cobrem validação, execução sem look-ahead, taxas, slippage e liquidação ao final da amostra.
