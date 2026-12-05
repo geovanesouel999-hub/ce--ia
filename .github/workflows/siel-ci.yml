@@ -1,0 +1,33 @@
+name: SIEL CI
+
+on:
+  push:
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-ci.yml"
+      - ".github/scripts/check-siel.mjs"
+  pull_request:
+    paths:
+      - "SIEL/**"
+      - ".github/workflows/siel-ci.yml"
+      - ".github/scripts/check-siel.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Siel Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check SIEL/worker.js
+      - name: Check Siel evolution safeguards
+        run: node .github/scripts/check-siel.mjs
