@@ -28,3 +28,13 @@ test("classifica falha funcional sem aceitar código externo", () => {
   assert.equal(report.results[0].status, "pass");
   assert.match(report.execution, /nunca é executado/);
 });
+
+
+test("nomes herdados do protótipo são inconclusivos e nunca executados", () => {
+  for (const name of ["constructor", "toString", "__proto__"]) {
+    const report = runRegressionSuite("sortNumbers", [name]);
+    assert.equal(report.results[0].status, "inconclusive");
+    assert.equal(report.results[0].passed, 0);
+    assert.match(report.results[0].reason, /fora da lista permitida/);
+  }
+});
