@@ -28,3 +28,7 @@ Depois de configurar autenticação:
 ```bash
 npx wrangler deploy
 ```
+
+
+## Núcleos de engenharia de código
+Os módulos independentes de autodesenvolvimento controlado, análise lexical, governança de licenças, refatoração assistida e leitura de gráficos estão em [`modules/`](modules/). São JavaScript ES2022 sem dependências pagas. Execute os testes em `SIEL/` com `npm test`. A aplicação de alterações exige aprovação explícita, backup e validação; esses módulos ainda não estão conectados automaticamente às rotas do Worker.
