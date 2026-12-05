@@ -19,3 +19,16 @@ binding = "AI"
 binding = "DB"
 database_name = "siel-preview-sandbox"
 database_id = "6714427f-b165-4029-b9b0-d454a07fcb88"
+
+# Bindings existentes preservados para não removê-los em um futuro deploy.
+[[kv_namespaces]]
+binding = "SIEL_KV"
+id = "17a173c5995c4be3ad4c98655cf1d423"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "61003"
+
+[ratelimits.simple]
+limit = 30
+period = 60
