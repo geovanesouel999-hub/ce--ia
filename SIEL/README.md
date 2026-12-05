@@ -49,3 +49,22 @@ console.log(report);
 ```
 
 O benchmark usa `node:perf_hooks`, portanto é exclusivo do ambiente local Node.js e não deve ser importado pelo Cloudflare Worker. Ele **não executa código arbitrário** nem recebe strings de código para avaliação. O limite geral é 50.000 itens; a alternativa quadrática `filter-indexof` é limitada a 5.000. Tempos são observações locais, não garantias de desempenho universal. Testes funcionais são mais importantes que pequenas diferenças de milissegundos.
+
+### Registro de aprendizagem por resultados
+O `learning-ledger.js` registra tentativas com tarefa, estratégia, resultado, código de erro opcional e duração. Produz taxas observadas de sucesso, falhas recorrentes e uma recomendação baseada no histórico. O registro é limitado (500 entradas por padrão, configurável até 5.000) e fica **somente em memória no processo atual**; reiniciar o processo apaga o histórico. Não há persistência D1 nem integração automática com o chat nesta etapa.
+
+Exemplo:
+```js
+import { createLearningLedger } from "./modules/index.js";
+
+const ledger = createLearningLedger();
+ledger.recordAttempt({
+  task: "corrigir-parser",
+  strategy: "tokenizacao",
+  outcome: "success",
+  durationMs: 14
+});
+console.log(ledger.summarize({ task: "corrigir-parser" }));
+```
+
+A recomendação é descritiva, não uma garantia: amostras pequenas podem distorcer taxas. O módulo não executa código recebido, não altera arquivos e não treina o modelo. A persistência autenticada em D1 será uma etapa separada, com migração e testes próprios.
