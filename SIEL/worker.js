@@ -100,6 +100,68 @@ checkAuth();
 </script></body></html>`
 
 
+
+function parseCSV(text, requestedDelimiter) {
+ const raw=String(text||"").replace(/^\uFEFF/,"");
+ if(!raw.trim()||raw.length>100000)throw Error("CSV vazio ou maior que 100 KB.");
+ let delimiter=requestedDelimiter;
+ if(![",",";","\t","|"].includes(delimiter)){
+  const line=raw.split(/\r?\n/,1)[0]||"",counts={",":0,";":0,"\t":0,"|":0};let quoted=false;
+  for(let i=0;i<line.length;i++){if(line[i]==='"'&&line[i+1]==='"'){i++;continue;}if(line[i]==='"'){quoted=!quoted;continue;}if(!quoted&&Object.hasOwn(counts,line[i]))counts[line[i]]++;}
+  delimiter=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+ }
+ const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<raw.length;i++){
+  const ch=raw[i];
+  if(ch==='"'){if(quoted&&raw[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;continue;}
+  if(!quoted&&ch===delimiter){row.push(cell.trim());cell="";continue;}
+  if(!quoted&&(ch==="\n"||ch==="\r")){if(ch==="\r"&&raw[i+1]==="\n")i++;row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);row=[];cell="";continue;}
+  cell+=ch;
+ }
+ if(quoted)throw Error("CSV contém aspas sem fechamento.");
+ row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);
+ if(!rows.length||rows.length>1001)throw Error("O CSV deve ter no máximo 1.000 linhas de dados.");
+ const width=Math.max(...rows.map(r=>r.length));
+ if(width<2||width>30)throw Error("O CSV deve conter de 2 a 30 colunas.");
+ const normalized=rows.map(r=>Array.from({length:width},(_,i)=>r[i]??""));
+ const numeric=v=>{
+  if(typeof v!=="string"||!v.trim())return null;
+  let x=v.trim().replace(/\s/g,"");
+  if(x.includes(",")&&x.includes(".")){if(x.lastIndexOf(",")>x.lastIndexOf("."))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(/,/g,"");}
+  else if(x.includes(","))x=x.replace(",",".");
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(x))return null;
+  const n=Number(x);return Number.isFinite(n)?n:null;
+ };
+ const first=normalized[0],second=normalized[1]||[];
+ const header=first.some((v,i)=>numeric(v)===null&&numeric(second[i])!==null);
+ const names=(header?first:Array.from({length:width},(_,i)=>"Coluna "+(i+1))).map((v,i)=>String(v||("Coluna "+(i+1))).slice(0,80));
+ const data=header?normalized.slice(1):normalized;
+ if(!data.length)throw Error("Não há linhas de dados após o cabeçalho.");
+ const columns=[];
+ for(let c=0;c<width;c++){
+  const values=data.map(r=>numeric(r[c]));
+  const valid=values.filter(v=>v!==null);
+  if(valid.length>=2)columns.push({index:c,name:names[c],values,valid});
+ }
+ if(!columns.length)throw Error("Nenhuma coluna numérica com pelo menos dois valores foi encontrada.");
+ const xIndex=Array.from({length:width},(_,i)=>i).find(i=>!columns.some(c=>c.index===i));
+ const labels=data.map((r,i)=>xIndex===undefined?String(i+1):String(r[xIndex]||i+1).slice(0,100));
+ const median=a=>{const z=[...a].sort((x,y)=>x-y),m=Math.floor(z.length/2);return z.length%2?z[m]:(z[m-1]+z[m])/2;};
+ const series=columns.map(col=>{
+  const a=col.valid,n=a.length,mean=a.reduce((x,y)=>x+y,0)/n,med=median(a),sorted=[...a].sort((x,y)=>x-y);
+  const variance=a.reduce((z,v)=>z+(v-mean)**2,0)/n,sd=Math.sqrt(variance),q1=median(sorted.slice(0,Math.floor(n/2))),q3=median(sorted.slice(Math.ceil(n/2))),iqr=q3-q1;
+  const outliers=a.filter(v=>v<q1-1.5*iqr||v>q3+1.5*iqr);
+  const pairs=col.values.map((v,i)=>v===null?null:{x:i,y:v}).filter(Boolean),mx=pairs.reduce((z,p)=>z+p.x,0)/pairs.length,my=pairs.reduce((z,p)=>z+p.y,0)/pairs.length;
+  const denom=pairs.reduce((z,p)=>z+(p.x-mx)**2,0),slope=denom?pairs.reduce((z,p)=>z+(p.x-mx)*(p.y-my),0)/denom:0;
+  const firstValue=pairs[0].y,lastValue=pairs[pairs.length-1].y,change=firstValue===0?null:(lastValue-firstValue)/Math.abs(firstValue)*100;
+  const scale=Math.max(Math.abs(mean),1)*0.001,trend=slope>scale?"crescente":slope< -scale?"decrescente":"estável";
+  const peak=col.values.reduce((best,v,i)=>v!==null&&(best===null||v>best.value)?{index:i,label:labels[i],value:v}:best,null);
+  const trough=col.values.reduce((best,v,i)=>v!==null&&(best===null||v<best.value)?{index:i,label:labels[i],value:v}:best,null);
+  return {column:col.name,count:n,missing:col.values.length-n,min:sorted[0],max:sorted.at(-1),mean,median:med,standardDeviation:sd,first:firstValue,last:lastValue,changePercent:change,trend,slope,peak,trough,outliers:outliers.length,outlierValues:outliers.slice(0,20)};
+ });
+ return {delimiter,rows:data.length,columns:width,headerDetected:header,xLabel:xIndex===undefined?"Índice":names[xIndex],series,preview:labels.slice(0,12).map((label,i)=>({x:label,values:columns.map(c=>({name:c.name,value:c.values[i]}))}))};
+}
+
 export default {async fetch(req,env){
  const u=new URL(req.url),origin=req.headers.get("Origin"),cors=origin===u.origin?{"access-control-allow-origin":origin,"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"Content-Type, Authorization","vary":"Origin"}:{};
  if(origin&&origin!==u.origin&&!(env.ALLOWED_ORIGINS||"").split(",").map(x=>x.trim()).includes(origin))return reply({error:"origin_not_allowed"},403);
@@ -114,6 +176,14 @@ if(u.pathname==="/api/login"&&req.method==="POST"){if(!env.SIEL_PASSWORD||env.SI
 if(u.pathname==="/api/session"&&req.method==="GET")return reply({authenticated:await hasSession(req,env.SIEL_SESSION_SECRET)},200,h);
 if(u.pathname==="/api/logout"&&req.method==="POST")return reply({authenticated:false},200,{...h,"set-cookie":"siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
 if(u.pathname.startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET)))return reply({error:"Acesso não autorizado. Entre na sua conta."},401,h);
+
+ if(u.pathname==="/api/analyze/series"&&req.method==="POST"){
+  if(!await limit(2))return reply({error:"rate_limited",message:"Muitas análises. Aguarde um minuto."},429,h);
+  let b;try{b=await read(req,110000);}catch{return reply({error:"bad_payload",message:"Envie um JSON válido com o campo csv."},400,h);}
+  if(typeof b.csv!=="string"||b.csv.length>100000)return reply({error:"bad_csv",message:"O campo csv é obrigatório e limitado a 100 KB."},400,h);
+  try{return reply({analysis:parseCSV(b.csv,b.delimiter)},200,h);}catch(e){return reply({error:"csv_analysis_failed",message:e.message||"Não foi possível analisar o CSV."},422,h);}
+ }
+
 
 
  if(u.pathname==="/api/device/connect"&&req.method==="POST"){
