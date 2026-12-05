@@ -83,6 +83,9 @@ export function benchmarkCandidates(task, candidates, {
     if (!candidate || typeof candidate.name !== "string") throw new TypeError("Candidato sem nome");
     const implementation = implementations[task][candidate.name];
     if (!implementation) return {name:candidate.name, passed:false, reason:"Implementação não permitida para benchmark"};
+    if (candidate.name === "filter-indexof" && size > 5000) {
+      return {name:candidate.name, passed:false, reason:"Limite de 5.000 itens para evitar benchmark quadrático excessivo"};
+    }
     const samples = [];
     let passed = true;
     for (let run = 0; run < repetitions; run++) {
