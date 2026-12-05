@@ -15,6 +15,10 @@ test("candidato desconhecido fica inconclusivo e não é executado", () => {
   const report = runRegressionSuite("sortNumbers", ["not-allowlisted"]);
   assert.equal(report.results[0].status, "inconclusive");
   assert.equal(report.results[0].passed, 0);
+  for (const reservedName of ["constructor", "__proto__"]) {
+    const blocked = runRegressionSuite("sortNumbers", [reservedName]);
+    assert.equal(blocked.results[0].status, "inconclusive");
+  }
 });
 
 test("rejeita tarefa e listas inválidas", () => {
