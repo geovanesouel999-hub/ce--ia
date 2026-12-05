@@ -19,6 +19,12 @@ const checks = [
   ["session cookie validation remains implemented", source.includes("hasSession")],
   ["private API routes require an authenticated session", source.includes("hasSession(request")],
   ["logout endpoint remains available", source.includes("/api/logout")],
+  ["signed HMAC session helper exists", source.includes("authHmac") && source.includes("authEqual")],
+  ["session cookie is HttpOnly and Secure", source.includes("HttpOnly; Secure; SameSite=Strict")],
+  ["session cookie has bounded expiry", source.includes("Max-Age=604800") && source.includes("expires<Math.floor(Date.now()/1000)")],
+  ["login requires strong configured secrets", source.includes("SIEL_PASSWORD.length<16") && source.includes("SIEL_SESSION_SECRET.length<32")],
+  ["login page gates the private application", source.includes("id=\"authGate\"") && source.includes("id=\"sielApp\" style=\"display:none\"")],
+  ["API routes are blocked without a valid session", source.includes('startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET))')],
 ];
 
 for (const [label, passed] of checks) {
