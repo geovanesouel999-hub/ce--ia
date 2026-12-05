@@ -124,3 +124,9 @@ console.log(report.summary);
 ```
 
 A rota autenticada `POST /api/market/backtest` recebe `{ "candles": [...], "options": {} }` e executa a mesma simulação sem persistir dados. Não acessa saldo, não envia ordens e não conecta a corretoras para negociação. O resultado é hipotético e não prevê desempenho futuro; spread, liquidez, latência e impacto de mercado não são modelados. Use candles históricos completos e inclua custos realistas. Os testes cobrem validação, execução sem look-ahead, taxas, slippage e liquidação ao final da amostra.
+
+
+### Ambiente de Preview isolado
+O arquivo `wrangler.toml` mantém o D1 de produção `omega-civ-intelligence` no binding principal e direciona o binding `DB` dos Previews para o D1 separado `siel-preview-market-lab`. O schema SIEL foi aplicado e verificado nesse banco de teste; o D1 de produção permaneceu sem a tabela nova `siel_market_analysis`. O KV de Preview também usa namespace separado.
+
+Os Previews não herdam automaticamente secrets de produção. Antes de testar login no Preview, configure `SIEL_PASSWORD` e `SIEL_SESSION_SECRET` para esse Preview pelo fluxo de secrets de Workers Previews; nunca grave esses valores no Git. A configuração de Preview é baseada no bloco `[previews]` do Wrangler e requer Wrangler 4.135.0 ou superior. Consulte a documentação oficial de [Workers Previews](https://developers.cloudflare.com/workers/previews/) e [configuração](https://developers.cloudflare.com/workers/previews/configuration/).
