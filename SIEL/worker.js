@@ -288,7 +288,7 @@ export default {async fetch(req,env){
 if(u.pathname==="/api/login"&&req.method==="POST"){if(!env.SIEL_PASSWORD||env.SIEL_PASSWORD.length<16||!env.SIEL_SESSION_SECRET||env.SIEL_SESSION_SECRET.length<32)return reply({error:"A autenticação não está configurada corretamente nos Secrets do Worker."},503,h);if(!await limit(1))return reply({error:"Muitas tentativas. Aguarde um minuto."},429,h);let b;try{b=await read(req,2000);}catch{return reply({error:"Dados de login inválidos."},400,h);}const expected=await authHmac(env.SIEL_PASSWORD,env.SIEL_SESSION_SECRET),supplied=await authHmac(typeof b.password==="string"?b.password:"",env.SIEL_SESSION_SECRET);if(!authEqual(supplied,expected))return reply({error:"Senha incorreta."},401,h);return reply({authenticated:true},200,{...h,"set-cookie":await makeSessionCookie(env.SIEL_SESSION_SECRET)});}
 if(u.pathname==="/api/session"&&req.method==="GET")return reply({authenticated:await hasSession(req,env.SIEL_SESSION_SECRET)},200,h);
 if(u.pathname==="/api/logout"&&req.method==="POST")return reply({authenticated:false},200,{...h,"set-cookie":"siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
-if(u.pathname.startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET)))return reply({error:"Acesso não autorizado. Entre na sua conta."},401,h);
+if(u.pathname.startsWith("/api/")&&!["/api/device/heartbeat","/api/device/status","/api/device/disconnect"].includes(u.pathname)&&!(await hasSession(req,env.SIEL_SESSION_SECRET)))return reply({error:"Acesso não autorizado. Entre na sua conta."},401,h);
 
  if(u.pathname==="/api/lab/validate"&&req.method==="POST"){
   if(!await limit(1))return reply({error:"rate_limited",message:"Muitas validações. Aguarde um minuto."},429,h);
