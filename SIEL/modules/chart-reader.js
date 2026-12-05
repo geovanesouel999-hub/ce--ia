@@ -29,9 +29,10 @@ function normalizePoints(input) {
   });
 }
 
-export function inspectChart(input, { windowSize = 3 } = {}) {
+export function inspectChart(input, options = {}) {
   const points = normalizePoints(input);
   if (points.length < 2) throw new TypeError("São necessários pelo menos dois pontos numéricos");
+  const windowSize = options.windowSize ?? Math.min(3, points.length);
   if (!Number.isInteger(windowSize) || windowSize < 2 || windowSize > points.length) {
     throw new TypeError("windowSize deve ser um inteiro entre 2 e a quantidade de pontos");
   }
