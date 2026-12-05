@@ -15,8 +15,9 @@ Use valores diferentes. Guarde-os em um gerenciador de senhas. Não reutilize a 
 
 - `GET /api/session` verifica a sessão.
 - `POST /api/login` valida a senha e emite cookie HMAC assinado.
-- `POST /api/logout` encerra a sessão no navegador.
+- `POST /api/logout` encerra a sessão no navegador e registra a assinatura revogada no KV até o vencimento do cookie, impedindo reutilização do cookie antigo.
 - Cookie: HttpOnly, Secure, SameSite=Strict, validade de 7 dias.
+- A verificação de sessão consulta `SIEL_KV` para rejeitar tokens revogados; mantenha o binding KV configurado.
 - Todas as demais rotas `/api/*` exigem sessão válida. `/health` continua público para monitoramento.
 - O PIN do laboratório continua sendo uma segunda autorização específica para propostas de autodesenvolvimento.
 
