@@ -13,7 +13,7 @@ test("exporta JSON válido e remove controles", () => {
 test("neutraliza fórmulas em CSV e escapa aspas", () => {
   const output = formatLearningExport([{task:"=1+1",strategy:'a"b',outcome:"success"}], {format:"csv"});
   assert.match(output, /"'=1\+1"/);
-  assert.match(output, /""a""""b""/);
+  assert.match(output, /"a""b"/);
 });
 
 test("Markdown escapa separadores e normaliza quebras de linha", () => {
