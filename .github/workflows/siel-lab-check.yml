@@ -1,0 +1,51 @@
+name: SIEL Lab — isolated syntax check
+
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: "Language to validate"
+        required: true
+        type: choice
+        options:
+          - javascript
+          - json
+      source:
+        description: "Code or JSON source (maximum 20 KB UTF-8)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Parse untrusted source without executing it
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Write bounded temporary input
+        env:
+          SOURCE: ${{ inputs.source }}
+          LANGUAGE: ${{ inputs.language }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          source = os.environ.get("SOURCE", "")
+          if len(source.encode("utf-8")) > 20000:
+              raise SystemExit("Input exceeds 20 KB UTF-8.")
+          if os.environ.get("LANGUAGE") not in {"javascript", "json"}:
+              raise SystemExit("Unsupported language.")
+          Path("/tmp/siel-untrusted-input.txt").write_text(source, encoding="utf-8")
+          PY
+      - name: Parse JavaScript without execution
+        if: inputs.language == 'javascript'
+        run: cp /tmp/siel-untrusted-input.txt /tmp/siel-input.js && node --check /tmp/siel-input.js
+      - name: Parse JSON without execution
+        if: inputs.language == 'json'
+        run: node -e "JSON.parse(require('node:fs').readFileSync('/tmp/siel-untrusted-input.txt','utf8'))"
