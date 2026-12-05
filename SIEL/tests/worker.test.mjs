@@ -54,7 +54,7 @@ check(unauth.response.status === 401, "private CSV route rejects unauthenticated
 const noSecrets = await call("/api/login", { method: "POST", body: { password } });
 check(noSecrets.response.status !== 503, "test secrets satisfy authentication configuration");
 
-const badLogin = await call("/api/login", { method: "POST", body: { password: "wrong-password" } });
+const badLogin = await call("/api/login", { method: "POST", body: { password: password + "-invalid-ci-input" } });
 check(badLogin.response.status === 401, "invalid password is rejected");
 
 const login = await call("/api/login", { method: "POST", body: { password } });
