@@ -5,7 +5,7 @@ on:
     paths:
       - "SIEL/**"
       - ".github/workflows/siel-ci.yml"
-      - ".github/scripts/check-siel.mjs"
+      - ".github/scripts/**"
   pull_request:
     paths:
       - "SIEL/**"
@@ -31,3 +31,5 @@ jobs:
         run: node --check SIEL/worker.js
       - name: Check Siel evolution safeguards
         run: node .github/scripts/check-siel.mjs
+      - name: Run code lab functional tests
+        run: node .github/scripts/test-code-lab.mjs
