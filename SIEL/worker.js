@@ -2,6 +2,8 @@ import { listPlugins, hasPlugin, runPlugin } from "./plugins/registry.js";
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 import { createCodeMaster } from "./modules/code-master.js";
 import { buildLearningContext } from "./modules/learning-context.js";
+import { formatLearningExport } from "./modules/learning-export.js";
+import { buildDocumentLearningContext } from "./modules/document-learning-context.js";
 
 const codeMaster = createCodeMaster();
 const now = () => new Date().toISOString();
@@ -248,6 +250,35 @@ export default {
           } : null,
           learningMode: "Memória estatística descritiva; não treina nem altera o modelo."
         });
+      }
+      if (url.pathname === "/api/learning/export" && request.method === "GET") {
+        const format = url.searchParams.get("format") || "json";
+        const mimeTypes = { text: "text/plain; charset=utf-8", markdown: "text/markdown; charset=utf-8", json: "application/json; charset=utf-8", csv: "text/csv; charset=utf-8" };
+        if (!Object.hasOwn(mimeTypes, format)) return json({ error: "Formato deve ser text, markdown, json ou csv." }, 400);
+        const { results = [] } = await env.DB.prepare(
+          "SELECT task,strategy,outcome,error_code,created_at FROM siel_learning_attempts ORDER BY created_at DESC LIMIT 500"
+        ).all();
+        const exported = formatLearningExport(results.map(row => ({
+          task: row.task, strategy: row.strategy, outcome: row.outcome,
+          errorCode: row.error_code, createdAt: row.created_at
+        })), { format });
+        const extension = format === "text" ? "txt" : format;
+        return new Response(exported, {
+          headers: {
+            "content-type": mimeTypes[format],
+            "content-disposition": `attachment; filename="siel-learning.${extension}"`,
+            "cache-control": "no-store"
+          }
+        });
+      }
+      if (url.pathname === "/api/learning/document-context" && request.method === "POST") {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 12000) return json({ error: "Documento excede 12 KiB." }, 413);
+        const body = await request.json();
+        if (!body || typeof body.content !== "string") return json({ error: "Informe content como texto." }, 400);
+        if (body.content.length > 6000) return json({ error: "Documento excede 6.000 caracteres." }, 413);
+        const context = buildDocumentLearningContext(body.content);
+        return json({ context, characters: context.length, stored: false, execution: "disabled" });
       }
       if (url.pathname === "/api/learning/attempts" && request.method === "POST") {
         const body = await request.json();
