@@ -216,7 +216,7 @@ function parseCSV(text, requestedDelimiter) {
   const scale=Math.max(Math.abs(mean),1)*0.001,trend=slope>scale?"crescente":slope< -scale?"decrescente":"estável";
   const peak=col.values.reduce((best,v,i)=>v!==null&&(best===null||v>best.value)?{index:i,label:labels[i],value:v}:best,null);
   const trough=col.values.reduce((best,v,i)=>v!==null&&(best===null||v<best.value)?{index:i,label:labels[i],value:v}:best,null);
-  return {column:col.name,count:n,missing:col.values.length-n,min:sorted[0],max:sorted.at(-1),mean,median:med,standardDeviation:sd,first:firstValue,last:lastValue,changePercent:change,trend,slope,peak,trough,outliers:outliers.length,outlierValues:outliers.slice(0,20)};
+  return {column:col.name,values:col.values,count:n,missing:col.values.length-n,min:sorted[0],max:sorted.at(-1),mean,median:med,standardDeviation:sd,first:firstValue,last:lastValue,changePercent:change,trend,slope,peak,trough,outliers:outliers.length,outlierValues:outliers.slice(0,20)};
  });
  return {delimiter,rows:data.length,columns:width,headerDetected:header,xLabel:xIndex===undefined?"Índice":names[xIndex],series,preview:labels.slice(0,12).map((label,i)=>({x:label,values:columns.map(c=>({name:c.name,value:c.values[i]}))}))};
 }
