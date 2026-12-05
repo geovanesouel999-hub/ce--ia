@@ -221,6 +221,28 @@ function parseCSV(text, requestedDelimiter) {
  return {delimiter,rows:data.length,columns:width,headerDetected:header,xLabel:xIndex===undefined?"Índice":names[xIndex],series,preview:labels.slice(0,12).map((label,i)=>({x:label,values:columns.map(c=>({name:c.name,value:c.values[i]}))}))};
 }
 
+
+function validateCodeSnippet(language, source) {
+ const code=String(source||"");
+ if(!["javascript","json","html","css"].includes(language))throw Error("Linguagem não suportada.");
+ if(!code.trim())throw Error("O código está vazio.");
+ if(code.length>20000)throw Error("O código excede 20 KB.");
+ if(/\\u0000/.test(code))throw Error("O código contém caractere nulo.");
+ const findings=[];
+ const rules=[
+  [/\\beval\\s*\\(/i,"eval() permite execução dinâmica e foi bloqueado."],
+  [/\\bnew\\s+Function\\s*\\(/i,"new Function() permite execução dinâmica e foi bloqueado."],
+  [/\\bimport\\s*\\(/i,"Importação dinâmica não é permitida neste laboratório."],
+  [/\\bWebAssembly\\s*\\./i,"WebAssembly está fora do escopo deste validador."],
+  [/\\b(?:child_process|node:child_process|process\\.binding)\\b/i,"Acesso a recursos de processo foi bloqueado."]
+ ];
+ for(const [pattern,message] of rules)if(pattern.test(code))findings.push({severity:"error",message});
+ if(language==="json"){try{JSON.parse(code);}catch(e){findings.push({severity:"error",message:"JSON inválido: "+String(e.message||e).slice(0,180)});}}
+ if(language==="html"&&/<\\s*script\\b/i.test(code))findings.push({severity:"warning",message:"HTML contém script incorporado; revise manualmente antes de integrar."});
+ if((language==="javascript"||language==="css"||language==="html")&&code.length>12000)findings.push({severity:"warning",message:"Trecho longo: revise em partes menores."});
+ return {language,bytes:new TextEncoder().encode(code).length,accepted:!findings.some(x=>x.severity==="error"),execution:"not_executed",syntax:language==="json"?"parsed":"not_checked",findings,summary:language==="json"&&!findings.some(x=>x.severity==="error")?"JSON parseado com sucesso.":"Pré-verificação de segurança concluída; não é validação sintática completa."};
+}
+
 export default {async fetch(req,env){
  const u=new URL(req.url),origin=req.headers.get("Origin"),cors=origin===u.origin?{"access-control-allow-origin":origin,"access-control-allow-methods":"GET, POST, OPTIONS","access-control-allow-headers":"Content-Type, Authorization","vary":"Origin"}:{};
  if(origin&&origin!==u.origin&&!(env.ALLOWED_ORIGINS||"").split(",").map(x=>x.trim()).includes(origin))return reply({error:"origin_not_allowed"},403);
@@ -235,6 +257,14 @@ if(u.pathname==="/api/login"&&req.method==="POST"){if(!env.SIEL_PASSWORD||env.SI
 if(u.pathname==="/api/session"&&req.method==="GET")return reply({authenticated:await hasSession(req,env.SIEL_SESSION_SECRET)},200,h);
 if(u.pathname==="/api/logout"&&req.method==="POST")return reply({authenticated:false},200,{...h,"set-cookie":"siel_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"});
 if(u.pathname.startsWith("/api/")&&!(await hasSession(req,env.SIEL_SESSION_SECRET)))return reply({error:"Acesso não autorizado. Entre na sua conta."},401,h);
+
+ if(u.pathname==="/api/lab/validate"&&req.method==="POST"){
+  if(!await limit(1))return reply({error:"rate_limited",message:"Muitas validações. Aguarde um minuto."},429,h);
+  let b;try{b=await read(req,24000);}catch{return reply({error:"bad_payload",message:"Envie JSON válido com language e code."},400,h);}
+  if(typeof b.language!=="string"||typeof b.code!=="string")return reply({error:"bad_input",message:"Informe language e code."},400,h);
+  try{return reply({validation:validateCodeSnippet(b.language,b.code)},200,h);}catch(e){return reply({error:"validation_failed",message:e.message||"Falha na pré-verificação."},422,h);}
+ }
+
 
  if(u.pathname==="/api/analyze/series"&&req.method==="POST"){
   if(!await limit(2))return reply({error:"rate_limited",message:"Muitas análises. Aguarde um minuto."},429,h);
