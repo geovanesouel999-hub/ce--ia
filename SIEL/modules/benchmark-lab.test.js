@@ -30,3 +30,9 @@ test("confere busca binária em dados ordenados", () => {
   const result = benchmarkCandidates("binarySearch", candidates, {size:1000,repetitions:2});
   assert.equal(result.results[0].passed, true);
 });
+
+test("limita algoritmo quadrático para evitar custo excessivo", () => {
+  const result = benchmarkCandidates("uniqueValues", [{name:"filter-indexof"}], {size:5001,repetitions:1});
+  assert.equal(result.results[0].passed, false);
+  assert.match(result.results[0].reason, /5.000/);
+});
