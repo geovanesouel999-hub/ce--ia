@@ -27,3 +27,14 @@ CREATE TABLE IF NOT EXISTS siel_auth_attempts (
   window_start TEXT NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0
 );
+
+-- Caderno técnico: lições de programação registradas explicitamente pelo usuário.
+CREATE TABLE IF NOT EXISTS siel_code_lessons (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  language TEXT NOT NULL DEFAULT 'geral',
+  problem TEXT NOT NULL,
+  solution TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_siel_code_lessons_created ON siel_code_lessons(created_at);
