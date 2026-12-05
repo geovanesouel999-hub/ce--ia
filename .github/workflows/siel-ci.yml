@@ -30,6 +30,11 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: node --check SIEL/worker.js
+      - name: Check test script syntax
+        run: |
+          node --check .github/scripts/check-siel.mjs
+          node --check .github/scripts/test-code-lab.mjs
+          node --check SIEL/tests/worker.test.mjs
       - name: Check Siel evolution safeguards
         run: node .github/scripts/check-siel.mjs
       - name: Run code lab functional tests (no submitted code execution)
