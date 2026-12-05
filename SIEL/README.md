@@ -92,3 +92,6 @@ Os candles precisam ser fornecidos pelo chamador. O relatório é descritivo, n�
 
 ### Endpoint autenticado de análise de mercado
 `POST /api/market/analyze` recebe `{ "candles": [{ "open": 1, "high": 2, "low": 0.9, "close": 1.5, "volume": 100 }], "options": {} }` e retorna RSI, EMA, MACD, ATR e volume relativo. Exige sessão válida, aceita até 5.000 candles, valida OHLCV e é somente leitura. Não consulta exchange, não envia ordens e não gera recomendação de compra ou venda. Para volume relativo, exige o período-base completo.
+
+### Dados públicos e leitura automática do mercado
+`GET /api/market/scan?symbol=BTCUSDT&interval=1h&limit=200` consulta candles públicos da Binance Spot e calcula RSI, EMA, MACD, ATR e volume relativo. A rota exige sessão, aceita símbolos alfanuméricos, intervalos permitidos e até 1.000 candles, com timeout de 8 segundos. Não usa API key, não envia ordens e não acessa saldo. O último candle pode estar em formação; resultados são informativos, não recomendações.
