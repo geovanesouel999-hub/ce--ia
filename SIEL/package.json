@@ -5,7 +5,9 @@
   "version": "1.0.0",
   "scripts": {
     "check": "node --check worker.js && for f in modules/*.js plugins/*.js; do [ -e \"$f\" ] || continue; node --check \"$f\"; done",
-    "test": "npm run check && node --test modules/*.test.js plugins/*.test.js"
+    "test": "npm run check && node --test modules/*.test.js plugins/*.test.js",
+    "check:plugins": "node --check worker.js && node --check plugins/registry.js",
+    "test:plugins": "node --test plugins/registry.test.js"
   },
   "engines": {
     "node": ">=20"
