@@ -5,6 +5,10 @@ compatibility_date = "2026-12-03"
 [ai]
 binding = "AI"
 
+[[kv_namespaces]]
+binding = "SIEL_KV"
+id = "17a173c5995c4be3ad4c98655cf1d423"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "omega-civ-intelligence"
@@ -13,5 +17,6 @@ database_id = "31239d32-2120-4fb2-bccf-85d6fafa510a"
 [previews.ai]
 binding = "AI"
 
-[previews.vars]
-Bance-primo = "meu siel promo"
+[[previews.kv_namespaces]]
+binding = "SIEL_KV"
+id = "e9d5ca1093e3494fbc7602cdd53a0cfe"
