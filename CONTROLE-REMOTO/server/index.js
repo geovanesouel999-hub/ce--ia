@@ -36,6 +36,7 @@ function newCode() { return String(randomInt(100000, 1_000_000)); }
 function closeSession(session, reason) {
   if (!sessions.has(session.id)) return;
   sessions.delete(session.id);
+  deviceSessions.delete(session.device);
   for (const peer of [session.controller, session.device]) {
     if (peer.sessionId === session.id) peer.sessionId = null;
     send(peer, { type: "session.closed", reason });
