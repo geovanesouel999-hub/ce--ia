@@ -9,3 +9,5 @@ export {runRegressionSuite} from "./regression-lab.js";
 export {benchmarkCandidates} from "./benchmark-lab.js";
 export {createLearningLedger} from "./learning-ledger.js";
 export {buildLearningContext} from "./learning-context.js";
+export {formatLearningExport} from "./learning-export.js";
+export {buildDocumentLearningContext} from "./document-learning-context.js";
