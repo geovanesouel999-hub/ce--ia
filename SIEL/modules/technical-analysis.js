@@ -120,7 +120,8 @@ export function analyzeCandles(input, options = {}) {
   const averagePriorVolume = priorVolumes.length
     ? priorVolumes.reduce((sum, value) => sum + value, 0) / priorVolumes.length
     : null;
-  const relativeVolume = averagePriorVolume === null || averagePriorVolume === 0
+  const relativeVolume = priorVolumes.length !== config.volumePeriod ||
+    averagePriorVolume === null || averagePriorVolume === 0
     ? null : currentVolume / averagePriorVolume;
 
   const currentClose = closes.at(-1);
