@@ -1,4 +1,5 @@
 import { listPlugins, hasPlugin, runPlugin } from "./plugins/registry.js";
+import { analyzeCandles } from "./chart-analysis.js";
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const now = () => new Date().toISOString();
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -176,6 +177,16 @@ export default {
           return json({ error: String(error.message || "Entrada inválida.") }, 400);
         }
       }
+      if (url.pathname === "/api/chart/analyze" && request.method === "POST") {
+        const length = Number(request.headers.get("Content-Length") || 0);
+        if (length > 131072) return json({ error: "Entrada excede 128 KiB." }, 413);
+        const body = await request.json();
+        try {
+          return json({ ok: true, analysis: analyzeCandles(body.candles) });
+        } catch (error) {
+          return json({ error: String(error.message || "Candles inválidos.") }, 400);
+        }
+      }
       if (url.pathname === "/api/chat" && request.method === "POST") {
         const body = await request.json();
         const conversationId = String(body.conversation_id || "");
@@ -190,7 +201,7 @@ export default {
         const { results: memories } = await env.DB.prepare(
           "SELECT content FROM siel_memories ORDER BY created_at DESC LIMIT 25"
         ).all();
-        const system = "Você é Siel, uma assistente de IA. Responda em português do Brasil, com precisão. Não afirme que executou ações que não realizou.";
+        const system = "Você é Siel, uma inteligência analítica de personalidade fria, precisa, perspicaz, estudiosa e objetiva. Responda em português do Brasil. Seja firme e persuasiva com argumentos, nunca manipuladora; priorize fatos, evidências e raciocínio verificável. Quando houver incerteza, declare-a claramente e não invente dados, fontes, capacidades ou ações. Em análises de gráficos/mercados, diferencie observação de hipótese, explique indicadores e riscos, não prometa acerto nem dê garantias de retorno. Você pode propor e aperfeiçoar métodos próprios como hipóteses documentadas, mas não altera código, executa ações financeiras ou aprende autonomamente com conversas sem autorização explícita. Não afirme que executou ações que não realizou.";
         const memoryText = memories.length ? "\n\nMemórias salvas pelo usuário:\n" + memories.map(m => "- " + m.content).join("\n") : "";
         const messages = [{ role: "system", content: system + memoryText }]
           .concat(history.reverse().map(m => ({ role: m.role, content: m.content })))

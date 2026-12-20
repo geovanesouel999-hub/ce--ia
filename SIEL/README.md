@@ -6,6 +6,8 @@ A Siel fica em uma pasta separada e não substitui o GEON deste repositório.
 - Interface web servida pelo Worker.
 - Inferência por Cloudflare Workers AI: `@cf/zai-org/glm-4.7-flash`.
 - Persistência no D1 `omega-civ-intelligence`, usando somente tabelas com prefixo `siel_`.
+- Persona analítica configurada no backend: objetiva, precisa, perspicaz e explícita sobre incertezas; sem promessas de acerto nem ações financeiras autônomas.
+- Análise técnica reproduzível de candles OHLC por EMA9/EMA21, RSI14 e extremos recentes, sem chamada adicional ao modelo.
 - Sem Ollama, Forge ou Drael nesta implantação Cloudflare; este alvo usa diretamente Workers AI.
 - Não requer dependências npm.
 
@@ -31,3 +33,12 @@ npx wrangler deploy
 
 ## Sistema de plugins
 O runtime modular está em `plugins/registry.js`. Ele oferece catálogo autenticado, ativação/desativação persistente no D1 e execução de seis plugins locais. Antes do primeiro uso, aplique também a migração `plugins/schema.sql` ao mesmo banco D1 (ou aplique a seção `siel_plugins` de `schema.sql`). Consulte `plugins/README.md` para rotas, entradas e limites de segurança. Os plugins atuais não executam comandos remotos, não acessam serviços externos e não baixam código.
+
+## Análise de gráficos via candles
+`POST /api/chart/analyze` usa a sessão privada normal da SIEL e recebe candles cronológicos em JSON, sem símbolo obrigatório:
+
+```json
+{"candles":[{"open":100,"high":104,"low":98,"close":102},{"open":102,"high":105,"low":101,"close":104}]}
+```
+
+Aceita de 2 a 500 candles; os campos `open`, `high`, `low` e `close` precisam ser números positivos consistentes. A resposta retorna médias, RSI14, níveis recentes e uma leitura direcional simples, sempre com ressalva de que não é previsão nem recomendação financeira. Não aceita imagem de gráfico: esta versão analisa dados OHLC estruturados. Execute `npm run test:charts` para validar a lógica.

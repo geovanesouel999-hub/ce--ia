@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test:plugins": "node --test plugins/registry.test.js",
-    "check:plugins": "node --check worker.js && node --check plugins/registry.js"
+    "test:charts": "node --test chart-analysis.test.js",
+    "check:plugins": "node --check worker.js && node --check plugins/registry.js && node --check chart-analysis.js"
   }
 }
