@@ -9,3 +9,13 @@ binding = "AI"
 binding = "DB"
 database_name = "omega-civ-intelligence"
 database_id = "31239d32-2120-4fb2-bccf-85d6fafa510a"
+
+[[kv_namespaces]]
+binding = "SIEL_KV"
+id = "17a173c5995c4be3ad4c98655cf1d423"
+
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "61003"
+simple = { limit = 30, period = 60 }
